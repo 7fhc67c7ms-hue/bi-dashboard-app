@@ -16,6 +16,16 @@ describe("Production filters", () => {
   it("combina cliente e modelo", () => {
     expect(filterProductionData(rows, { cliente: "ALFA", tipoPlaca: "OVAL" })).toHaveLength(2);
   });
+  it("inclui somente os clientes selecionados", () => {
+    expect(filterProductionData(rows, { selectedClients: ["ALFA"], clientFilterMode: "INCLUIR" }).map((row) => row.cliente)).toEqual(["ALFA", "ALFA"]);
+  });
+  it("exclui somente os clientes selecionados", () => {
+    expect(filterProductionData(rows, { selectedClients: ["BETA OBRAS"], clientFilterMode: "EXCLUIR" }).map((row) => row.cliente)).toEqual(["ALFA", "ALFA"]);
+  });
+  it("permite excluir todos os clientes cujo nome contém OBRAS", () => {
+    const withMoreObras = [...rows, { ...rows[0], id: 4, cliente: "Construtora obras especiais" }];
+    expect(filterProductionData(withMoreObras, { selectedClients: ["BETA OBRAS", "Construtora obras especiais"], clientFilterMode: "EXCLUIR" }).map((row) => row.cliente)).toEqual(["ALFA", "ALFA"]);
+  });
   it("não considera registros de outro utilizador como próprios", () => {
     expect(rows.filter((row) => isOwnedByUser(row, 7))).toHaveLength(2);
     expect(isOwnedByUser(rows[2], 7)).toBe(false);

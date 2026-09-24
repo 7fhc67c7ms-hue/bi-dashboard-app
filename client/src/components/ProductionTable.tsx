@@ -10,7 +10,7 @@ interface TabelaProducao {
   total: number;
 }
 
-export default function ProductionTable({ data }: { data: TabelaProducao[] }) {
+export default function ProductionTable({ data, filterDescription }: { data: TabelaProducao[]; filterDescription?: string }) {
   const [expandedClients, setExpandedClients] = useState<Record<string, boolean>>({});
   const totalGeral = data.reduce((sum, item) => sum + item.total, 0);
   const isExpanded = (cliente: string) => expandedClients[cliente] ?? true;
@@ -19,6 +19,7 @@ export default function ProductionTable({ data }: { data: TabelaProducao[] }) {
   const exportPdf = () => downloadAnalysisPdf({
     title: "Tabela de produção por cliente",
     subtitle: `Gerado em ${new Date().toLocaleString("pt-BR")} · ${data.length} clientes · estado visual independente preservado`,
+    filterDescription,
     fileName: "tabela-producao",
     sections: [{
       title: "Produção consolidada",

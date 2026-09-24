@@ -5,14 +5,14 @@ import { downloadAnalysisPdf } from "@/lib/analysisPdf";
 
 interface ProdutoRanking { nome: string; quantidade: number; }
 interface ComparacaoMensal { mes: string; total: number; }
-interface ChartsSectionProps { topProdutos: ProdutoRanking[]; comparacaoMensalCronologica: ComparacaoMensal[]; comparacaoMensalOrdenada: ComparacaoMensal[]; }
+interface ChartsSectionProps { topProdutos: ProdutoRanking[]; comparacaoMensalCronologica: ComparacaoMensal[]; comparacaoMensalOrdenada: ComparacaoMensal[]; filterDescription?: string; }
 
 const chartConfig = { margin: { top: 20, right: 30, left: 0, bottom: 60 }, height: 300 };
 
-export default function ChartsSection({ topProdutos, comparacaoMensalCronologica, comparacaoMensalOrdenada }: ChartsSectionProps) {
-  const exportTop = () => downloadAnalysisPdf({ title: "Top 10 produtos mais vendidos", fileName: "analise-top-produtos", sections: [{ title: "Produtos", columns: ["Posição", "Produto", "Quantidade"], rows: topProdutos.map((item, index) => [index + 1, item.nome, item.quantidade.toLocaleString("pt-BR")]) }] });
-  const exportChronological = () => downloadAnalysisPdf({ title: "Produção mensal cronológica", fileName: "analise-producao-mensal-cronologica", sections: [{ title: "Produção por mês", columns: ["Mês", "Total"], rows: comparacaoMensalCronologica.map((item) => [item.mes, item.total.toLocaleString("pt-BR")]) }] });
-  const exportVolume = () => downloadAnalysisPdf({ title: "Produção mensal ordenada por volume", fileName: "analise-producao-mensal-volume", sections: [{ title: "Meses por volume", columns: ["Mês", "Total"], rows: comparacaoMensalOrdenada.map((item) => [item.mes, item.total.toLocaleString("pt-BR")]) }] });
+export default function ChartsSection({ topProdutos, comparacaoMensalCronologica, comparacaoMensalOrdenada, filterDescription }: ChartsSectionProps) {
+  const exportTop = () => downloadAnalysisPdf({ title: "Top 10 produtos mais vendidos", filterDescription, fileName: "analise-top-produtos", sections: [{ title: "Produtos", columns: ["Posição", "Produto", "Quantidade"], rows: topProdutos.map((item, index) => [index + 1, item.nome, item.quantidade.toLocaleString("pt-BR")]) }] });
+  const exportChronological = () => downloadAnalysisPdf({ title: "Produção mensal cronológica", filterDescription, fileName: "analise-producao-mensal-cronologica", sections: [{ title: "Produção por mês", columns: ["Mês", "Total"], rows: comparacaoMensalCronologica.map((item) => [item.mes, item.total.toLocaleString("pt-BR")]) }] });
+  const exportVolume = () => downloadAnalysisPdf({ title: "Produção mensal ordenada por volume", filterDescription, fileName: "analise-producao-mensal-volume", sections: [{ title: "Meses por volume", columns: ["Mês", "Total"], rows: comparacaoMensalOrdenada.map((item) => [item.mes, item.total.toLocaleString("pt-BR")]) }] });
   const tooltip = { contentStyle: { backgroundColor: "#1e293b", border: "1px solid #475569", borderRadius: "8px" }, labelStyle: { color: "#e2e8f0" } };
   return <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
     <Card className="bg-slate-800/50 border-slate-700 shadow-lg"><CardHeader className="flex flex-row items-center justify-between gap-3"><CardTitle className="text-white">Top 10 Produtos Mais Vendidos</CardTitle><AnalysisPdfButton onClick={exportTop} /></CardHeader><CardContent>{topProdutos.length === 0 ? <p className="py-8 text-center text-slate-400">Nenhum dado disponível</p> : <ResponsiveContainer width="100%" height={chartConfig.height}><BarChart data={topProdutos} margin={chartConfig.margin}><CartesianGrid strokeDasharray="3 3" stroke="#475569" /><XAxis dataKey="nome" angle={-45} textAnchor="end" height={100} tick={{ fill: "#cbd5e1", fontSize: 12 }} /><YAxis tick={{ fill: "#cbd5e1" }} /><Tooltip {...tooltip} /><Bar dataKey="quantidade" fill="#3b82f6" radius={[8, 8, 0, 0]} /></BarChart></ResponsiveContainer>}</CardContent></Card>

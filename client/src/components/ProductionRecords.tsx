@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ProductionData } from "@shared/types";
+import type { ClientFilterMode } from "@shared/clientFilters";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,11 +12,11 @@ const MONTHS = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JUL
 type RecordDraft = { romaneio: string; cliente: string; tipoPlaca: string; quantidade: number; mes: string; ano: number };
 const emptyDraft = (): RecordDraft => ({ romaneio: "", cliente: "", tipoPlaca: "", quantidade: 1, mes: "JANEIRO", ano: new Date().getFullYear() });
 
-export default function ProductionRecords({ months, onChanged }: { months: string[]; onChanged: () => void }) {
+export default function ProductionRecords({ months, selectedClients, clientFilterMode, onChanged }: { months: string[]; selectedClients: string[]; clientFilterMode: ClientFilterMode; onChanged: () => void }) {
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState<RecordDraft>(emptyDraft());
-  const recordsQuery = trpc.production.getData.useQuery({ months: months.length ? months : undefined, categoria: "TODOS" });
+  const recordsQuery = trpc.production.getData.useQuery({ months: months.length ? months : undefined, selectedClients, clientFilterMode, categoria: "TODOS" });
   const createMutation = trpc.production.createRecord.useMutation();
   const updateMutation = trpc.production.updateRecord.useMutation();
   const deleteMutation = trpc.production.deleteRecord.useMutation();

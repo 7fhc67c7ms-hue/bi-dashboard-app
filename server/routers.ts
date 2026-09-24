@@ -36,6 +36,8 @@ const productionInput = z.object({
 const analyticsInput = z.object({
   months: z.array(z.string()).optional(),
   cliente: z.string().optional(),
+  selectedClients: z.array(z.string().trim().min(1).max(255)).default([]),
+  clientFilterMode: z.enum(["INCLUIR", "EXCLUIR"]).default("INCLUIR"),
   tipoPlaca: z.string().optional(),
   categoria: z.enum(["TODOS", "OBRAS", "COMUNS"]).default("TODOS"),
 });
@@ -70,6 +72,7 @@ export const appRouter = router({
       const allData = await db.getProductionDataByUser(ctx.user.id, input.months);
       const data = filterProductionData(allData, input);
       const uploads = await db.getProductionUploadsByUser(ctx.user.id);
+      const allClientData = await db.getProductionDataByUser(ctx.user.id);
       const quality = uploads.reduce((summary, upload) => ({ validas: summary.validas + upload.rowsExtracted, rejeitadas: summary.rejeitadas + upload.rowsRejected, duplicados: summary.duplicados + upload.duplicatesAvoided }), { validas: 0, rejeitadas: 0, duplicados: 0 });
       return {
         kpis: calcularKPIs(data),
@@ -86,7 +89,7 @@ export const appRouter = router({
         comparacaoMeses: compararMeses(data, input.months),
         tabelaProducao: formatarTabelaProducao(data),
         totalRegistros: data.length,
-        clientes: Array.from(new Set(allData.map(item => item.cliente))).sort(),
+        clientes: Array.from(new Set(allClientData.map(item => item.cliente))).sort(),
         tiposPlaca: Array.from(new Set(allData.map(item => item.tipoPlaca))).sort(),
         mesesDisponiveis: Array.from(new Set(allData.map(item => item.mes))),
       };

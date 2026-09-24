@@ -38,11 +38,13 @@ function safeFileName(value: string) {
 export function downloadAnalysisPdf({
   title,
   subtitle,
+  filterDescription,
   fileName,
   sections,
 }: {
   title: string;
   subtitle?: string;
+  filterDescription?: string;
   fileName: string;
   sections: PdfSection[];
 }) {
@@ -59,6 +61,10 @@ export function downloadAnalysisPdf({
     doc.text(title, 14, 12);
     doc.setFontSize(9);
     doc.text(subtitle || `Gerado em ${new Date().toLocaleString("pt-BR")}`, 14, 19);
+    if (filterDescription) {
+      doc.setFontSize(8);
+      doc.text(`Filtro: ${filterDescription}`, 14, 24);
+    }
     doc.setTextColor(30, 41, 59);
   };
 
@@ -96,11 +102,13 @@ const formatPercent = (value: number | null) => value === null ? "—" : `${valu
 export function downloadProductionAnalysisPdf({
   title = "BI Produção · Relatório completo",
   subtitle,
+  filterDescription,
   fileName = "relatorio-producao-completo",
   data,
 }: {
   title?: string;
   subtitle?: string;
+  filterDescription?: string;
   fileName?: string;
   data: ProductionAnalysisReportData;
 }) {
@@ -169,5 +177,5 @@ export function downloadProductionAnalysisPdf({
     },
   ];
 
-  downloadAnalysisPdf({ title, subtitle, fileName, sections });
+  downloadAnalysisPdf({ title, subtitle, filterDescription, fileName, sections });
 }

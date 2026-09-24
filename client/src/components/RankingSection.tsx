@@ -16,9 +16,10 @@ interface ClienteRanking {
 interface RankingSectionProps {
   title: string;
   data: ClienteRanking[];
+  filterDescription?: string;
 }
 
-export default function RankingSection({ title, data }: RankingSectionProps) {
+export default function RankingSection({ title, data, filterDescription }: RankingSectionProps) {
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
   const [groupName, setGroupName] = useState("Anjos da Guarda");
   const [groups, setGroups] = useState<Array<{ name: string; clients: string[] }>>([]);
@@ -41,7 +42,7 @@ export default function RankingSection({ title, data }: RankingSectionProps) {
     setSelectedClients([]);
   };
   const resetGroups = () => { setGroups([]); setSelectedClients([]); };
-  const exportPdf = () => downloadAnalysisPdf({ title, subtitle: `Gerado em ${new Date().toLocaleString("pt-BR")} · agrupamentos manuais aplicados nesta análise`, fileName: `ranking-${title}`, sections: [{ title: "Ranking", columns: ["Posição", "Cliente", "Quantidade"], rows: groupedData.map((item) => [item.posicao, item.nome, item.quantidade.toLocaleString("pt-BR")]) }] });
+  const exportPdf = () => downloadAnalysisPdf({ title, subtitle: `Gerado em ${new Date().toLocaleString("pt-BR")} · agrupamentos manuais aplicados nesta análise`, filterDescription, fileName: `ranking-${title}`, sections: [{ title: "Ranking", columns: ["Posição", "Cliente", "Quantidade"], rows: groupedData.map((item) => [item.posicao, item.nome, item.quantidade.toLocaleString("pt-BR")]) }] });
 
   const getMedalIcon = (posicao: number) => posicao === 1 ? "🥇" : posicao === 2 ? "🥈" : posicao === 3 ? "🥉" : null;
   const getColorClass = (posicao: number) => posicao === 1 ? "bg-yellow-500/10 border-l-2 border-yellow-500" : posicao === 2 ? "bg-gray-400/10 border-l-2 border-gray-400" : posicao === 3 ? "bg-orange-500/10 border-l-2 border-orange-500" : "bg-slate-700/30 border-l-2 border-slate-600";

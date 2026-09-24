@@ -12,9 +12,10 @@ interface KPIs {
 
 interface KPICardsProps {
   kpis: KPIs;
+  filterDescription?: string;
 }
 
-export default function KPICards({ kpis }: KPICardsProps) {
+export default function KPICards({ kpis, filterDescription }: KPICardsProps) {
   const cards = [
     {
       title: "Produção Total",
@@ -49,6 +50,7 @@ export default function KPICards({ kpis }: KPICardsProps) {
 
   const exportPdf = () => downloadAnalysisPdf({
     title: "Indicadores principais de produção",
+    filterDescription,
     fileName: "analise-kpis",
     sections: [{ title: "KPIs", columns: ["Indicador", "Valor"], rows: [["Produção total", kpis.totalProducao.toLocaleString("pt-BR")], ["Número de pedidos", kpis.numeroPedidos], ["Ticket médio", kpis.ticketMedio.toLocaleString("pt-BR")], ["Produto estrela", kpis.produtoEstrela]] }],
   });
