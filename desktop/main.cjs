@@ -1,0 +1,66 @@
+const { app, BrowserWindow, shell, session } = require('electron');
+const path = require('node:path');
+
+const DASHBOARD_URL = 'https://bidashapp-qswyoliw.manus.space';
+const DESKTOP_CLIENT_KEY = 'bi-producao-desktop-2026-v1';
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 1024,
+    minHeight: 680,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#090d14',
+    title: 'BI Produção — Fotoporcelana',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  win.once('ready-to-show', () => win.show());
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(DASHBOARD_URL)) {
+      return { action: 'allow' };
+    }
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(DASHBOARD_URL)) {
+      event.preventDefault();
+      shell.openExternal(url);
+    }
+  });
+
+  win.loadURL(DASHBOARD_URL);
+}
+
+app.whenReady().then(() => {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: [`${DASHBOARD_URL}/*`] },
+    (details, callback) => {
+      details.requestHeaders['X-BI-Desktop-Key'] = DESKTOP_CLIENT_KEY;
+      callback({ requestHeaders: details.requestHeaders });
+    },
+  );
+
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(permission === 'notifications');
+  });
+
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

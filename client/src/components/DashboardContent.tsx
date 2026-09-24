@@ -1,0 +1,222 @@
+import { useMemo, useState } from "react";
+import { User } from "@shared/types";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Loader2, Upload, LogOut, RefreshCw, Database, History, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import PDFUploader from "./PDFUploader";
+import MonthSelector from "./MonthSelector";
+import KPICards from "./KPICards";
+import ProductionTable from "./ProductionTable";
+import ProductionRecords from "./ProductionRecords";
+import AdvancedMetrics from "./AdvancedMetrics";
+import MarketInsights from "./MarketInsights";
+import RankingSection from "./RankingSection";
+import ChartsSection from "./ChartsSection";
+
+interface DashboardContentProps {
+  user: User | null;
+}
+
+export default function DashboardContent({ user }: DashboardContentProps) {
+  const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
+  const [selectedClient, setSelectedClient] = useState("");
+  const [selectedPlate, setSelectedPlate] = useState("");
+  const [category, setCategory] = useState<"TODOS" | "OBRAS" | "COMUNS">("TODOS");
+  const [showUploader, setShowUploader] = useState(false);
+  const [showRecords, setShowRecords] = useState(false);
+  const [showUploads, setShowUploads] = useState(false);
+
+  const queryInput = useMemo(() => ({
+    months: selectedMonths.length > 0 ? selectedMonths : undefined,
+    cliente: selectedClient || undefined,
+    tipoPlaca: selectedPlate || undefined,
+    categoria: category,
+  }), [selectedMonths, selectedClient, selectedPlate, category]);
+
+  const analyticsQuery = trpc.production.getAnalytics.useQuery(queryInput);
+  const recordsQuery = trpc.production.getData.useQuery(queryInput);
+  const uploadsQuery = trpc.production.listUploads.useQuery(undefined, { enabled: showUploads });
+  const utils = trpc.useUtils();
+  const logoutMutation = trpc.auth.logout.useMutation();
+
+  const invalidateDashboard = () => {
+    void utils.production.getAnalytics.invalidate();
+    void utils.production.getData.invalidate();
+    void utils.production.listUploads.invalidate();
+  };
+
+  const handleLogout = async () => {
+    await logoutMutation.mutateAsync();
+    window.location.href = "/";
+  };
+
+  const clearFilters = () => {
+    setSelectedMonths([]);
+    setSelectedClient("");
+    setSelectedPlate("");
+    setCategory("TODOS");
+  };
+
+  const analyticsData = analyticsQuery.data;
+  const hasData = Boolean(analyticsData && analyticsData.totalRegistros > 0);
+
+  const exportOperationalReport = () => {
+    if (!analyticsData) return;
+    const esc = (value: unknown) => String(value ?? "").replace(/[&<>\"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\\\"": "&quot;", "'": "&#39;" }[char] ?? char));
+    const rows = analyticsData.tabelaProducao.map((row) => `<tr><td>${esc(row.cliente)}</td><td>${row.itens.map((item) => `${esc(item.tipoPlaca)} (${item.quantidade})`).join("<br>")}</td><td>${row.total.toLocaleString("pt-BR")}</td></tr>`).join("");
+    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório operacional de produção</title><style>body{font-family:Arial,sans-serif;color:#172033;margin:40px;line-height:1.5}h1{color:#0f766e}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{border:1px solid #d9e1ea;padding:10px;text-align:left}th{background:#eef4f7}.kpis{display:flex;gap:16px;flex-wrap:wrap}.kpi{border:1px solid #d9e1ea;border-radius:10px;padding:12px 16px;min-width:150px}.label{font-size:12px;color:#64748b}.value{font-size:22px;font-weight:bold}</style></head><body><h1>Relatório operacional · Produção</h1><p>Gerado em ${new Date().toLocaleString("pt-BR")} · Período: ${esc(selectedMonths.length ? selectedMonths.join(", ") : "todos os meses")}</p><div class="kpis"><div class="kpi"><div class="label">Produção total</div><div class="value">${analyticsData.kpis.totalProducao.toLocaleString("pt-BR")}</div></div><div class="kpi"><div class="label">Pedidos</div><div class="value">${analyticsData.kpis.numeroPedidos}</div></div><div class="kpi"><div class="label">Ticket médio</div><div class="value">${analyticsData.kpis.ticketMedio.toLocaleString("pt-BR")}</div></div><div class="kpi"><div class="label">Produto estrela</div><div class="value">${esc(analyticsData.kpis.produtoEstrela)}</div></div></div><h2>Produção por cliente</h2><table><thead><tr><th>Cliente</th><th>Itens</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><h2>Notas de leitura</h2><p>Clientes de obras representam ${analyticsData.metricasAvancadas.participacaoObras.toLocaleString("pt-BR")}% do volume; os cinco maiores clientes representam ${analyticsData.metricasAvancadas.participacaoTop5Clientes.toLocaleString("pt-BR")}%. Estes indicadores ajudam a acompanhar dependência comercial e oportunidade de diversificação.</p></body></html>`;
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = `relatorio-operacional-${new Date().toISOString().slice(0, 10)}.html`; anchor.click(); URL.revokeObjectURL(url);
+  };
+
+  const exportCsv = () => {
+    const records = recordsQuery.data ?? [];
+    const header = ["ROMANEIO", "CLIENTE", "TIPO DE PLACA", "QUANTIDADE", "MÊS", "ANO"];
+    const lines = records.map((record) => [record.romaneio ?? "", record.cliente, record.tipoPlaca, String(record.quantidade), record.mes, String(record.ano)]);
+    const csv = [header, ...lines].map((line) => line.map((value) => `"${value.replaceAll("\"", "\"\"")}"`).join(";")).join("\n");
+    const blob = new Blob(["\\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `producao-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPdf = () => {
+    if (!analyticsData) return;
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageWidth, 26, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.text("BI Produção · Relatório operacional", 14, 12);
+    doc.setFontSize(9);
+    doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")} · ${selectedMonths.length ? selectedMonths.join(", ") : "Todos os meses"}`, 14, 19);
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(11);
+    doc.text(`Produção total: ${analyticsData.kpis.totalProducao.toLocaleString("pt-BR")}   |   Pedidos: ${analyticsData.kpis.numeroPedidos}   |   Ticket médio: ${analyticsData.kpis.ticketMedio.toLocaleString("pt-BR")}   |   Produto estrela: ${analyticsData.kpis.produtoEstrela}`, 14, 36);
+    autoTable(doc, {
+      startY: 43,
+      head: [["Cliente", "Modelo", "Quantidade"]],
+      body: analyticsData.tabelaProducao.flatMap((row) => [
+        ...row.itens.map((item) => [row.cliente, item.tipoPlaca, item.quantidade.toLocaleString("pt-BR")]),
+        [{ content: `TOTAL ${row.cliente}`, colSpan: 2, styles: { fontStyle: "bold", fillColor: [226, 232, 240] } }, row.total.toLocaleString("pt-BR")],
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: [37, 99, 235] },
+      styles: { fontSize: 8, cellPadding: 2.5 },
+      columnStyles: { 2: { halign: "right" } },
+    });
+    const afterTable = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 190;
+    doc.setFontSize(12);
+    doc.text("Ranking de clientes", 14, afterTable + 12);
+    autoTable(doc, {
+      startY: afterTable + 16,
+      head: [["Posição", "Cliente", "Quantidade"]],
+      body: [...analyticsData.rankingComuns.slice(0, 10), ...analyticsData.rankingObras.slice(0, 10)].map((item) => [item.posicao, item.nome, item.quantidade.toLocaleString("pt-BR")]),
+      theme: "striped",
+      headStyles: { fillColor: [15, 118, 110] },
+      styles: { fontSize: 8 },
+      columnStyles: { 2: { halign: "right" } },
+    });
+    const date = new Date().toISOString().slice(0, 10);
+    doc.save(`relatorio-producao-${date}.pdf`);
+    toast.success("PDF gerado com sucesso");
+  };
+
+  return (
+    <div className="min-h-screen bg-background bg-[radial-gradient(circle_at_15%_0%,rgba(37,99,235,0.10),transparent_28%),linear-gradient(rgba(148,163,184,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.025)_1px,transparent_1px)] bg-[size:auto,32px_32px,32px_32px] p-4 md:p-6 lg:p-8">
+      <div className="mx-auto max-w-[1600px]">
+        <header className="mb-8 flex flex-col gap-5 border-b border-border/60 pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.8)]" />
+              Cockpit operacional
+            </div>
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">Dashboard de Produção</h1>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Fotoporcelanas, placas memoriais e produção por cliente num único painel de decisão.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground">{user?.name || user?.email}</span>
+            <Button variant="outline" size="sm" onClick={() => analyticsQuery.refetch()} disabled={analyticsQuery.isFetching}>
+              <RefreshCw className={`mr-2 h-4 w-4 ${analyticsQuery.isFetching ? "animate-spin" : ""}`} />Atualizar
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleLogout} disabled={logoutMutation.isPending}>
+              <LogOut className="mr-2 h-4 w-4" />Sair
+            </Button>
+          </div>
+        </header>
+
+        <section id="visao-geral" className="mb-8 scroll-mt-6 grid gap-4 md:grid-cols-3">
+          <Card className="border-primary/20 bg-primary/5 shadow-lg shadow-primary/5 md:col-span-2">
+            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Entrada de dados</p>
+                <h2 className="mt-1 text-lg font-semibold text-foreground">Importe um romaneio e transforme-o em análise</h2>
+                <p className="mt-1 text-sm text-muted-foreground">PDF até 15 MB · extração assistida por IA · deduplicação por ficheiro</p>
+              </div>
+              <Button onClick={() => setShowUploader((value) => !value)} className="shrink-0 bg-primary text-primary-foreground">
+                <Upload className="mr-2 h-4 w-4" />{showUploader ? "Fechar importação" : "Importar PDF"}
+              </Button>
+            </CardContent>
+          </Card>
+          <Card className="border-border/70 bg-card/80 shadow-lg">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2 text-primary"><Sparkles className="h-4 w-4" /><span className="text-xs font-semibold uppercase tracking-[0.16em]">Sinal de negócio</span></div>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">Use o mix, a concentração e a evolução mensal para priorizar clientes recorrentes e reduzir dependência de poucos compradores.</p>
+            </CardContent>
+          </Card>
+        </section>
+
+        {showUploader && <div className="mb-8"><PDFUploader onSuccess={invalidateDashboard} /></div>}
+
+        <section className="mb-8 space-y-4" aria-label="Filtros do dashboard">
+          <MonthSelector selectedMonths={selectedMonths} onMonthsChange={setSelectedMonths} />
+          <Card className="border-border/70 bg-card/80 shadow-lg">
+            <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-end">
+              <label className="flex-1 space-y-1 text-xs font-medium text-muted-foreground">Cliente
+                <select value={selectedClient} onChange={(event) => setSelectedClient(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
+                  <option value="">Todos os clientes</option>
+                  {analyticsData?.clientes.map((client) => <option key={client} value={client}>{client}</option>)}
+                </select>
+              </label>
+              <label className="flex-1 space-y-1 text-xs font-medium text-muted-foreground">Tipo de placa
+                <select value={selectedPlate} onChange={(event) => setSelectedPlate(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
+                  <option value="">Todos os modelos</option>
+                  {analyticsData?.tiposPlaca.map((plate) => <option key={plate} value={plate}>{plate}</option>)}
+                </select>
+              </label>
+              <label className="flex-1 space-y-1 text-xs font-medium text-muted-foreground">Segmento
+                <select value={category} onChange={(event) => setCategory(event.target.value as typeof category)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
+                  <option value="TODOS">Todos</option><option value="COMUNS">Clientes comuns</option><option value="OBRAS">Clientes de obras</option>
+                </select>
+              </label>
+              <Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>
+            </CardContent>
+          </Card>
+        </section>
+
+        {analyticsQuery.isLoading ? <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div> : analyticsQuery.isError ? (
+          <Card className="border-destructive/40 bg-destructive/5"><CardContent className="p-6"><p className="font-medium text-destructive">Não foi possível carregar o dashboard.</p><p className="mt-1 text-sm text-muted-foreground">Verifique a ligação à base de dados e tente atualizar. O sistema não deve ocultar um erro de origem.</p><Button variant="outline" className="mt-4" onClick={() => analyticsQuery.refetch()}>Tentar novamente</Button></CardContent></Card>
+        ) : analyticsData ? <div className="space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-muted-foreground">Período selecionado</p><p className="font-medium text-foreground">{selectedMonths.length ? selectedMonths.join(" · ") : "Todos os meses disponíveis"} · {analyticsData.totalRegistros} linhas</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={exportPdf} disabled={!analyticsData}>Gerar PDF</Button><Button variant="outline" onClick={exportOperationalReport} disabled={!analyticsData}>Relatório HTML</Button><Button variant="outline" onClick={exportCsv} disabled={!recordsQuery.data?.length}>Exportar CSV</Button><Button id="toggle-data-manager" variant="outline" onClick={() => setShowRecords((value) => !value)}><Database className="mr-2 h-4 w-4" />{showRecords ? "Fechar gestão de dados" : "Gerir registros"}</Button></div></div>
+          <KPICards kpis={analyticsData.kpis} />
+          <AdvancedMetrics metrics={analyticsData.metricasAvancadas} />
+          <ProductionTable data={analyticsData.tabelaProducao} />
+          <div className="grid gap-6 lg:grid-cols-2"><RankingSection title="Ranking de Clientes Comuns" data={analyticsData.rankingComuns} /><RankingSection title="Ranking de Clientes de Obras" data={analyticsData.rankingObras} /></div>
+          <ChartsSection topProdutos={analyticsData.topProdutos} comparacaoMensalCronologica={analyticsData.comparacaoMensalCronologica} comparacaoMensalOrdenada={analyticsData.comparacaoMensalOrdenada} />
+          <MarketInsights />
+          {showRecords && <div id="dados" className="scroll-mt-6"><ProductionRecords months={selectedMonths} onChanged={invalidateDashboard} /></div>}
+          <Card id="importacoes" className="scroll-mt-6 border-border/70 bg-card/80 shadow-lg"><CardHeader className="flex flex-row items-center justify-between"><CardTitle className="flex items-center gap-2 text-foreground"><History className="h-5 w-5 text-primary" />Histórico de importações</CardTitle><Button variant="outline" size="sm" onClick={() => setShowUploads((value) => !value)}>{showUploads ? "Ocultar" : "Ver histórico"}</Button></CardHeader>{showUploads && <CardContent>{uploadsQuery.isLoading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : uploadsQuery.data?.length ? <div className="space-y-2">{uploadsQuery.data.map((upload) => <div key={upload.id} className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/50 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium text-foreground">{upload.fileName}</p><p className="text-xs text-muted-foreground">{new Date(upload.createdAt).toLocaleString("pt-BR")} · {upload.rowsExtracted} válidos · {upload.rowsRejected} rejeitados · {upload.duplicatesAvoided} duplicados evitados</p></div><span className={`w-fit rounded-full px-2 py-1 text-xs ${upload.status === "completed" ? "bg-emerald-500/15 text-emerald-300" : upload.status === "failed" ? "bg-destructive/15 text-destructive" : "bg-amber-500/15 text-amber-300"}`}>{upload.status === "completed" ? "Concluído" : upload.status === "failed" ? "Falhou" : "A processar"}</span></div>)}</div> : <p className="text-sm text-muted-foreground">Ainda não existem importações registadas.</p>}</CardContent>}</Card>
+        </div> : <Card><CardContent className="p-10 text-center"><p className="font-medium text-foreground">Nenhum dado disponível.</p><p className="mt-2 text-sm text-muted-foreground">Importe o primeiro romaneio para começar a análise.</p></CardContent></Card>}
+      </div>
+    </div>
+  );
+}
