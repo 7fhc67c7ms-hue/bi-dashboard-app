@@ -7,6 +7,30 @@ export interface PdfSection {
   rows: Array<Array<string | number>>;
 }
 
+export interface ProductionAnalysisReportData {
+  kpis: { totalProducao: number; numeroPedidos: number; ticketMedio: number; produtoEstrela: string };
+  metricasAvancadas: {
+    totalClientes: number;
+    totalProdutos: number;
+    quantidadeClientesObras: number;
+    participacaoObras: number;
+    participacaoTop5Clientes: number;
+    mesPico: string;
+    crescimentoUltimoMes: number | null;
+    mediaPorPedido: number;
+    qualidadeImportacao: { validas: number; rejeitadas: number; duplicados: number };
+  };
+  tabelaProducao: Array<{ cliente: string; itens: Array<{ tipoPlaca: string; quantidade: number }>; total: number }>;
+  rankingComuns: Array<{ posicao: number; nome: string; quantidade: number }>;
+  rankingObras: Array<{ posicao: number; nome: string; quantidade: number }>;
+  topProdutos: Array<{ nome: string; quantidade: number }>;
+  resumoMensal: Array<{ mes: string; total: number; numeroPedidos: number; modelosAtivos: number; modeloEstrela: string; participacaoModeloEstrela: number; variacaoPercentual: number | null }>;
+  modelosPorMes: Array<{ mes: string; tipoPlaca: string; quantidade: number; participacaoMes: number }>;
+  matrizModeloMes: { meses: string[]; linhas: Array<{ tipoPlaca: string; valores: Record<string, number>; total: number }> };
+  analiseMixModelos: Array<{ tipoPlaca: string; total: number; participacao: number; mesesAtivos: number; mediaMensal: number; mesPico: string; quantidadeMesPico: number }>;
+  comparacaoMeses: { meses: string[]; linhas: Array<{ tipoPlaca: string; valores: Record<string, number>; total: number; diferencaPrimeiroUltimo: number; variacaoPercentual: number | null }>; totais: Array<{ mes: string; total: number; variacaoPercentual: number | null }> };
+}
+
 function safeFileName(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
 }
@@ -63,4 +87,87 @@ export function downloadAnalysisPdf({
   });
 
   doc.save(`${safeFileName(fileName)}-${new Date().toISOString().slice(0, 10)}.pdf`);
+}
+
+const formatNumber = (value: number) => value.toLocaleString("pt-BR");
+const formatPercent = (value: number | null) => value === null ? "—" : `${value.toLocaleString("pt-BR")}%`;
+
+/** Exporta o relatório completo com a mesma ordem de leitura das abas do dashboard. */
+export function downloadProductionAnalysisPdf({
+  title = "BI Produção · Relatório completo",
+  subtitle,
+  fileName = "relatorio-producao-completo",
+  data,
+}: {
+  title?: string;
+  subtitle?: string;
+  fileName?: string;
+  data: ProductionAnalysisReportData;
+}) {
+  const sections: PdfSection[] = [
+    {
+      title: "Visão geral e KPIs",
+      columns: ["Indicador", "Resultado"],
+      rows: [
+        ["Produção total", formatNumber(data.kpis.totalProducao)],
+        ["Pedidos", formatNumber(data.kpis.numeroPedidos)],
+        ["Ticket médio", formatNumber(data.kpis.ticketMedio)],
+        ["Produto estrela", data.kpis.produtoEstrela],
+        ["Clientes ativos", formatNumber(data.metricasAvancadas.totalClientes)],
+        ["Mix de produtos", formatNumber(data.metricasAvancadas.totalProdutos)],
+        ["Participação de obras", `${data.metricasAvancadas.participacaoObras.toLocaleString("pt-BR")}%`],
+        ["Participação Top 5 clientes", `${data.metricasAvancadas.participacaoTop5Clientes.toLocaleString("pt-BR")}%`],
+        ["Mês de pico", data.metricasAvancadas.mesPico],
+        ["Crescimento do último mês", formatPercent(data.metricasAvancadas.crescimentoUltimoMes)],
+        ["Qualidade da importação", `${data.metricasAvancadas.qualidadeImportacao.validas} válidas · ${data.metricasAvancadas.qualidadeImportacao.rejeitadas} rejeitadas · ${data.metricasAvancadas.qualidadeImportacao.duplicados} duplicados`],
+      ],
+    },
+    {
+      title: "Produção por cliente e modelo",
+      columns: ["Cliente", "Modelo", "Quantidade"],
+      rows: data.tabelaProducao.flatMap((row) => [
+        ...row.itens.map((item) => [row.cliente, item.tipoPlaca, formatNumber(item.quantidade)]),
+        [`Subtotal · ${row.cliente}`, "", formatNumber(row.total)],
+      ]).concat([["TOTAL GERAL", "", formatNumber(data.kpis.totalProducao)]]),
+    },
+    {
+      title: "Rankings e produtos",
+      columns: ["Grupo", "Posição", "Cliente/produto", "Quantidade"],
+      rows: [
+        ...data.rankingComuns.map((item) => ["Clientes comuns", item.posicao, item.nome, formatNumber(item.quantidade)]),
+        ...data.rankingObras.map((item) => ["Clientes de obras", item.posicao, item.nome, formatNumber(item.quantidade)]),
+        ...data.topProdutos.map((item, index) => ["Top produtos", index + 1, item.nome, formatNumber(item.quantidade)]),
+      ],
+    },
+    {
+      title: "Aba mensal · resumo",
+      columns: ["Mês", "Total", "Pedidos", "Modelos ativos", "Modelo estrela", "% do modelo estrela", "Variação"],
+      rows: data.resumoMensal.map((item) => [item.mes, formatNumber(item.total), formatNumber(item.numeroPedidos), formatNumber(item.modelosAtivos), item.modeloEstrela, `${item.participacaoModeloEstrela.toLocaleString("pt-BR")}%`, formatPercent(item.variacaoPercentual)]),
+    },
+    {
+      title: "Aba mensal · modelos produzidos por mês",
+      columns: ["Mês", "Modelo", "Quantidade", "Participação no mês"],
+      rows: data.modelosPorMes.map((item) => [item.mes, item.tipoPlaca, formatNumber(item.quantidade), `${item.participacaoMes.toLocaleString("pt-BR")}%`]),
+    },
+    {
+      title: "Aba mix · matriz modelo × mês",
+      columns: ["Modelo", ...data.matrizModeloMes.meses, "Total"],
+      rows: data.matrizModeloMes.linhas.map((linha) => [linha.tipoPlaca, ...data.matrizModeloMes.meses.map((mes) => formatNumber(linha.valores[mes] ?? 0)), formatNumber(linha.total)]),
+    },
+    {
+      title: "Aba mix · análise completa de modelos",
+      columns: ["Modelo", "Total", "Participação", "Meses ativos", "Média mensal ativa", "Mês de pico", "Quantidade no pico"],
+      rows: data.analiseMixModelos.map((item) => [item.tipoPlaca, formatNumber(item.total), `${item.participacao.toLocaleString("pt-BR")}%`, formatNumber(item.mesesAtivos), item.mediaMensal.toLocaleString("pt-BR"), item.mesPico, formatNumber(item.quantidadeMesPico)]),
+    },
+    {
+      title: "Aba comparação · dois ou mais meses",
+      columns: ["Modelo", ...data.comparacaoMeses.meses, "Diferença inicial/final", "Variação"],
+      rows: [
+        ...data.comparacaoMeses.linhas.map((linha) => [linha.tipoPlaca, ...data.comparacaoMeses.meses.map((mes) => formatNumber(linha.valores[mes] ?? 0)), formatNumber(linha.diferencaPrimeiroUltimo), formatPercent(linha.variacaoPercentual)]),
+        ["TOTAL", ...data.comparacaoMeses.totais.map((item) => formatNumber(item.total)), "", ""],
+      ],
+    },
+  ];
+
+  downloadAnalysisPdf({ title, subtitle, fileName, sections });
 }

@@ -1,4 +1,4 @@
-import { ProductionData } from "../drizzle/schema";
+import type { ProductionData } from "../drizzle/schema";
 
 export interface KPIs {
   totalProducao: number;
@@ -216,4 +216,198 @@ export function calcularMetricasAvancadas(dados: ProductionData[]): AdvancedMetr
     mesPico: porMes.slice().sort((a, b) => b.total - a.total)[0]?.mes || "N/A",
     crescimentoUltimoMes,
   };
+}
+
+export interface ModeloPorMes {
+  mes: string;
+  tipoPlaca: string;
+  quantidade: number;
+  participacaoMes: number;
+}
+
+export interface MatrizModeloMes {
+  meses: string[];
+  linhas: Array<{
+    tipoPlaca: string;
+    valores: Record<string, number>;
+    total: number;
+  }>;
+}
+
+export interface ResumoMensal {
+  mes: string;
+  total: number;
+  numeroPedidos: number;
+  modelosAtivos: number;
+  modeloEstrela: string;
+  participacaoModeloEstrela: number;
+  variacaoPercentual: number | null;
+}
+
+export interface AnaliseMixModelo {
+  tipoPlaca: string;
+  total: number;
+  participacao: number;
+  mesesAtivos: number;
+  mediaMensal: number;
+  mesPico: string;
+  quantidadeMesPico: number;
+}
+
+export interface ComparacaoMeses {
+  meses: string[];
+  linhas: Array<{
+    tipoPlaca: string;
+    valores: Record<string, number>;
+    total: number;
+    diferencaPrimeiroUltimo: number;
+    variacaoPercentual: number | null;
+  }>;
+  totais: Array<{
+    mes: string;
+    total: number;
+    variacaoPercentual: number | null;
+  }>;
+}
+
+function ordemDoMes(mes: string): number {
+  const index = MESES.indexOf(mes.toUpperCase());
+  return index === -1 ? MESES.length : index;
+}
+
+function ordenarMeses(meses: Iterable<string>): string[] {
+  return Array.from(new Set(meses)).sort((a, b) => ordemDoMes(a) - ordemDoMes(b) || a.localeCompare(b));
+}
+
+function arredondarPercentual(valor: number): number {
+  return Math.round(valor * 10) / 10;
+}
+
+const MESES = [
+  "JANEIRO",
+  "FEVEREIRO",
+  "MARÇO",
+  "ABRIL",
+  "MAIO",
+  "JUNHO",
+  "JULHO",
+  "AGOSTO",
+  "SETEMBRO",
+  "OUTUBRO",
+  "NOVEMBRO",
+  "DEZEMBRO",
+];
+
+function quantidadePorModeloEMes(dados: ProductionData[]): Map<string, Map<string, number>> {
+  const resultado = new Map<string, Map<string, number>>();
+  dados.forEach((item) => {
+    const porMes = resultado.get(item.tipoPlaca) ?? new Map<string, number>();
+    porMes.set(item.mes, (porMes.get(item.mes) ?? 0) + item.quantidade);
+    resultado.set(item.tipoPlaca, porMes);
+  });
+  return resultado;
+}
+
+/** Retorna cada modelo produzido em cada mês, com a participação no mês. */
+export function obterModelosPorMes(dados: ProductionData[]): ModeloPorMes[] {
+  const totaisPorMes = new Map<string, number>();
+  dados.forEach((item) => totaisPorMes.set(item.mes, (totaisPorMes.get(item.mes) ?? 0) + item.quantidade));
+
+  const valores: ModeloPorMes[] = [];
+  quantidadePorModeloEMes(dados).forEach((porMes, tipoPlaca) => {
+    porMes.forEach((quantidade, mes) => {
+      const totalMes = totaisPorMes.get(mes) ?? 0;
+      valores.push({
+        mes,
+        tipoPlaca,
+        quantidade,
+        participacaoMes: totalMes > 0 ? arredondarPercentual((quantidade / totalMes) * 100) : 0,
+      });
+    });
+  });
+
+  return valores.sort((a, b) => ordemDoMes(a.mes) - ordemDoMes(b.mes) || a.mes.localeCompare(b.mes) || b.quantidade - a.quantidade || a.tipoPlaca.localeCompare(b.tipoPlaca));
+}
+
+/** Cria a matriz completa de modelos (linhas) por mês (colunas). */
+export function criarMatrizModeloMes(dados: ProductionData[]): MatrizModeloMes {
+  const porModelo = quantidadePorModeloEMes(dados);
+  const meses = ordenarMeses(dados.map((item) => item.mes));
+  const linhas = Array.from(porModelo.entries())
+    .map(([tipoPlaca, porMes]) => ({
+      tipoPlaca,
+      valores: Object.fromEntries(meses.map((mes) => [mes, porMes.get(mes) ?? 0])),
+      total: Array.from(porMes.values()).reduce((sum, quantidade) => sum + quantidade, 0),
+    }))
+    .sort((a, b) => b.total - a.total || a.tipoPlaca.localeCompare(b.tipoPlaca));
+  return { meses, linhas };
+}
+
+/** Resume volume, pedidos, modelos ativos e variação para cada mês. */
+export function calcularResumoMensal(dados: ProductionData[]): ResumoMensal[] {
+  const meses = ordenarMeses(dados.map((item) => item.mes));
+  const resumo: ResumoMensal[] = [];
+  meses.forEach((mes, index) => {
+    const itens = dados.filter((item) => item.mes === mes);
+    const total = itens.reduce((sum, item) => sum + item.quantidade, 0);
+    const porModelo = new Map<string, number>();
+    itens.forEach((item) => porModelo.set(item.tipoPlaca, (porModelo.get(item.tipoPlaca) ?? 0) + item.quantidade));
+    const modeloEstrela = Array.from(porModelo.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    const anterior = index > 0 ? resumo[index - 1]?.total ?? 0 : 0;
+    resumo.push({
+      mes,
+      total,
+      numeroPedidos: new Set(itens.map((item) => item.romaneio).filter(Boolean)).size,
+      modelosAtivos: porModelo.size,
+      modeloEstrela: modeloEstrela?.[0] ?? "N/A",
+      participacaoModeloEstrela: total > 0 && modeloEstrela ? arredondarPercentual((modeloEstrela[1] / total) * 100) : 0,
+      variacaoPercentual: index > 0 && anterior > 0 ? arredondarPercentual(((total - anterior) / anterior) * 100) : null,
+    });
+  });
+  return resumo;
+}
+
+/** Consolida o mix de modelos no período e evidencia concentração e recorrência mensal. */
+export function analisarMixModelos(dados: ProductionData[]): AnaliseMixModelo[] {
+  const totalGeral = dados.reduce((sum, item) => sum + item.quantidade, 0);
+  const matriz = criarMatrizModeloMes(dados);
+  return matriz.linhas.map((linha) => {
+    const mesesComProducao = matriz.meses.filter((mes) => linha.valores[mes] > 0);
+    const pico = mesesComProducao.slice().sort((a, b) => linha.valores[b] - linha.valores[a] || ordemDoMes(a) - ordemDoMes(b))[0];
+    return {
+      tipoPlaca: linha.tipoPlaca,
+      total: linha.total,
+      participacao: totalGeral > 0 ? arredondarPercentual((linha.total / totalGeral) * 100) : 0,
+      mesesAtivos: mesesComProducao.length,
+      mediaMensal: mesesComProducao.length > 0 ? Math.round((linha.total / mesesComProducao.length) * 10) / 10 : 0,
+      mesPico: pico ?? "N/A",
+      quantidadeMesPico: pico ? linha.valores[pico] : 0,
+    };
+  });
+}
+
+/** Compara dois ou mais meses usando a mesma matriz de modelos do dashboard. */
+export function compararMeses(dados: ProductionData[], mesesSelecionados?: string[]): ComparacaoMeses {
+  const mesesDisponiveis = ordenarMeses(dados.map((item) => item.mes));
+  const meses = ordenarMeses(mesesSelecionados?.filter((mes) => mesesDisponiveis.includes(mes)) ?? mesesDisponiveis);
+  const matriz = criarMatrizModeloMes(dados);
+  const linhas = matriz.linhas.map((linha) => {
+    const valores = Object.fromEntries(meses.map((mes) => [mes, linha.valores[mes] ?? 0]));
+    const primeiro = valores[meses[0]] ?? 0;
+    const ultimo = valores[meses[meses.length - 1]] ?? 0;
+    return {
+      tipoPlaca: linha.tipoPlaca,
+      valores,
+      total: Object.values(valores).reduce((sum, quantidade) => sum + quantidade, 0),
+      diferencaPrimeiroUltimo: ultimo - primeiro,
+      variacaoPercentual: meses.length > 1 && primeiro > 0 ? arredondarPercentual(((ultimo - primeiro) / primeiro) * 100) : null,
+    };
+  });
+  const totaisPorMes = new Map(calcularResumoMensal(dados).map((item) => [item.mes, item.total]));
+  const totais = meses.map((mes, index) => {
+    const anterior = index > 0 ? totaisPorMes.get(meses[index - 1]) ?? 0 : 0;
+    const total = totaisPorMes.get(mes) ?? 0;
+    return { mes, total, variacaoPercentual: index > 0 && anterior > 0 ? arredondarPercentual(((total - anterior) / anterior) * 100) : null };
+  });
+  return { meses, linhas, totais };
 }

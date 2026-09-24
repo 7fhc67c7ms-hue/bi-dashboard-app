@@ -3,11 +3,8 @@ import { User } from "@shared/types";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Loader2, Upload, LogOut, RefreshCw, Database, History, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import PDFUploader from "./PDFUploader";
 import MonthSelector from "./MonthSelector";
 import KPICards from "./KPICards";
@@ -17,6 +14,8 @@ import AdvancedMetrics from "./AdvancedMetrics";
 import MarketInsights from "./MarketInsights";
 import RankingSection from "./RankingSection";
 import ChartsSection from "./ChartsSection";
+import ProductionAnalysisTabs from "./ProductionAnalysisTabs";
+import { downloadProductionAnalysisPdf } from "@/lib/analysisPdf";
 
 interface DashboardContentProps {
   user: User | null;
@@ -90,44 +89,11 @@ export default function DashboardContent({ user }: DashboardContentProps) {
 
   const exportPdf = () => {
     if (!analyticsData) return;
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    const pageWidth = doc.internal.pageSize.getWidth();
-    doc.setFillColor(15, 23, 42);
-    doc.rect(0, 0, pageWidth, 26, "F");
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(18);
-    doc.text("BI Produção · Relatório operacional", 14, 12);
-    doc.setFontSize(9);
-    doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")} · ${selectedMonths.length ? selectedMonths.join(", ") : "Todos os meses"}`, 14, 19);
-    doc.setTextColor(30, 41, 59);
-    doc.setFontSize(11);
-    doc.text(`Produção total: ${analyticsData.kpis.totalProducao.toLocaleString("pt-BR")}   |   Pedidos: ${analyticsData.kpis.numeroPedidos}   |   Ticket médio: ${analyticsData.kpis.ticketMedio.toLocaleString("pt-BR")}   |   Produto estrela: ${analyticsData.kpis.produtoEstrela}`, 14, 36);
-    autoTable(doc, {
-      startY: 43,
-      head: [["Cliente", "Modelo", "Quantidade"]],
-      body: analyticsData.tabelaProducao.flatMap((row) => [
-        ...row.itens.map((item) => [row.cliente, item.tipoPlaca, item.quantidade.toLocaleString("pt-BR")]),
-        [{ content: `TOTAL ${row.cliente}`, colSpan: 2, styles: { fontStyle: "bold", fillColor: [226, 232, 240] } }, row.total.toLocaleString("pt-BR")],
-      ]),
-      theme: "grid",
-      headStyles: { fillColor: [37, 99, 235] },
-      styles: { fontSize: 8, cellPadding: 2.5 },
-      columnStyles: { 2: { halign: "right" } },
+    downloadProductionAnalysisPdf({
+      subtitle: `Gerado em ${new Date().toLocaleString("pt-BR")} · ${selectedMonths.length ? selectedMonths.join(", ") : "Todos os meses"}`,
+      fileName: "relatorio-producao-completo",
+      data: analyticsData,
     });
-    const afterTable = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 190;
-    doc.setFontSize(12);
-    doc.text("Ranking de clientes", 14, afterTable + 12);
-    autoTable(doc, {
-      startY: afterTable + 16,
-      head: [["Posição", "Cliente", "Quantidade"]],
-      body: [...analyticsData.rankingComuns.slice(0, 10), ...analyticsData.rankingObras.slice(0, 10)].map((item) => [item.posicao, item.nome, item.quantidade.toLocaleString("pt-BR")]),
-      theme: "striped",
-      headStyles: { fillColor: [15, 118, 110] },
-      styles: { fontSize: 8 },
-      columnStyles: { 2: { halign: "right" } },
-    });
-    const date = new Date().toISOString().slice(0, 10);
-    doc.save(`relatorio-producao-${date}.pdf`);
     toast.success("PDF gerado com sucesso");
   };
 
@@ -212,6 +178,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
           <ProductionTable data={analyticsData.tabelaProducao} />
           <div className="grid gap-6 lg:grid-cols-2"><RankingSection title="Ranking de Clientes Comuns" data={analyticsData.rankingComuns} /><RankingSection title="Ranking de Clientes de Obras" data={analyticsData.rankingObras} /></div>
           <ChartsSection topProdutos={analyticsData.topProdutos} comparacaoMensalCronologica={analyticsData.comparacaoMensalCronologica} comparacaoMensalOrdenada={analyticsData.comparacaoMensalOrdenada} />
+          <ProductionAnalysisTabs data={analyticsData} selectedMonths={selectedMonths} />
           <MarketInsights />
           {showRecords && <div id="dados" className="scroll-mt-6"><ProductionRecords months={selectedMonths} onChanged={invalidateDashboard} /></div>}
           <Card id="importacoes" className="scroll-mt-6 border-border/70 bg-card/80 shadow-lg"><CardHeader className="flex flex-row items-center justify-between"><CardTitle className="flex items-center gap-2 text-foreground"><History className="h-5 w-5 text-primary" />Histórico de importações</CardTitle><Button variant="outline" size="sm" onClick={() => setShowUploads((value) => !value)}>{showUploads ? "Ocultar" : "Ver histórico"}</Button></CardHeader>{showUploads && <CardContent>{uploadsQuery.isLoading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : uploadsQuery.data?.length ? <div className="space-y-2">{uploadsQuery.data.map((upload) => <div key={upload.id} className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/50 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium text-foreground">{upload.fileName}</p><p className="text-xs text-muted-foreground">{new Date(upload.createdAt).toLocaleString("pt-BR")} · {upload.rowsExtracted} válidos · {upload.rowsRejected} rejeitados · {upload.duplicatesAvoided} duplicados evitados</p></div><span className={`w-fit rounded-full px-2 py-1 text-xs ${upload.status === "completed" ? "bg-emerald-500/15 text-emerald-300" : upload.status === "failed" ? "bg-destructive/15 text-destructive" : "bg-amber-500/15 text-amber-300"}`}>{upload.status === "completed" ? "Concluído" : upload.status === "failed" ? "Falhou" : "A processar"}</span></div>)}</div> : <p className="text-sm text-muted-foreground">Ainda não existem importações registadas.</p>}</CardContent>}</Card>

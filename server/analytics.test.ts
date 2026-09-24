@@ -7,6 +7,11 @@ import {
   agruparPorMes,
   agruparPorMesOrdenado,
   formatarTabelaProducao,
+  analisarMixModelos,
+  compararMeses,
+  criarMatrizModeloMes,
+  calcularResumoMensal,
+  obterModelosPorMes,
 } from "./analytics";
 import { ProductionData } from "../drizzle/schema";
 
@@ -184,6 +189,53 @@ describe("Analytics Functions", () => {
       expect(tabela[0].total).toBe(175);
       expect(tabela[0].itens.length).toBe(1); // mesmo modelo consolidado
       expect(tabela[0].itens[0].quantidade).toBe(175);
+    });
+  });
+
+  describe("novas análises por modelo e mês", () => {
+    it("deve listar modelos por mês com participação mensal", () => {
+      const modelos = obterModelosPorMes(mockData);
+      expect(modelos).toEqual([
+        { mes: "JANEIRO", tipoPlaca: "RET - 8x20cm", quantidade: 100, participacaoMes: 66.7 },
+        { mes: "JANEIRO", tipoPlaca: "OVAL - 9x12cm", quantidade: 50, participacaoMes: 33.3 },
+        { mes: "FEVEREIRO", tipoPlaca: "OVAL - 9x12cm", quantidade: 120, participacaoMes: 61.5 },
+        { mes: "FEVEREIRO", tipoPlaca: "RET - 8x20cm", quantidade: 75, participacaoMes: 38.5 },
+      ]);
+    });
+
+    it("deve montar matriz modelo por mês e ordenar pelo total", () => {
+      const matriz = criarMatrizModeloMes(mockData);
+      expect(matriz.meses).toEqual(["JANEIRO", "FEVEREIRO"]);
+      expect(matriz.linhas).toEqual([
+        { tipoPlaca: "OVAL - 9x12cm", valores: { JANEIRO: 50, FEVEREIRO: 120 }, total: 170 },
+        { tipoPlaca: "RET - 8x20cm", valores: { JANEIRO: 100, FEVEREIRO: 75 }, total: 175 },
+      ].sort((a, b) => b.total - a.total));
+    });
+
+    it("deve resumir cada mês com pedidos, modelo estrela e variação", () => {
+      const resumo = calcularResumoMensal(mockData);
+      expect(resumo).toEqual([
+        { mes: "JANEIRO", total: 150, numeroPedidos: 2, modelosAtivos: 2, modeloEstrela: "RET - 8x20cm", participacaoModeloEstrela: 66.7, variacaoPercentual: null },
+        { mes: "FEVEREIRO", total: 195, numeroPedidos: 2, modelosAtivos: 2, modeloEstrela: "OVAL - 9x12cm", participacaoModeloEstrela: 61.5, variacaoPercentual: 30 },
+      ]);
+    });
+
+    it("deve calcular o mix completo com recorrência e pico", () => {
+      const mix = analisarMixModelos(mockData);
+      expect(mix).toEqual([
+        { tipoPlaca: "OVAL - 9x12cm", total: 170, participacao: 49.3, mesesAtivos: 2, mediaMensal: 85, mesPico: "FEVEREIRO", quantidadeMesPico: 120 },
+        { tipoPlaca: "RET - 8x20cm", total: 175, participacao: 50.7, mesesAtivos: 2, mediaMensal: 87.5, mesPico: "JANEIRO", quantidadeMesPico: 100 },
+      ].sort((a, b) => b.total - a.total));
+    });
+
+    it("deve comparar dois ou mais meses por modelo e total", () => {
+      const comparacao = compararMeses(mockData, ["FEVEREIRO", "JANEIRO"]);
+      expect(comparacao.meses).toEqual(["JANEIRO", "FEVEREIRO"]);
+      expect(comparacao.linhas.find((linha) => linha.tipoPlaca === "OVAL - 9x12cm")).toMatchObject({ tipoPlaca: "OVAL - 9x12cm", valores: { JANEIRO: 50, FEVEREIRO: 120 }, diferencaPrimeiroUltimo: 70, variacaoPercentual: 140 });
+      expect(comparacao.totais).toEqual([
+        { mes: "JANEIRO", total: 150, variacaoPercentual: null },
+        { mes: "FEVEREIRO", total: 195, variacaoPercentual: 30 },
+      ]);
     });
   });
 });
