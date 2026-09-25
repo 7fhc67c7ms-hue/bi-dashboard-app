@@ -21,16 +21,26 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { BarChart3, Database, History, LayoutDashboard, LogOut, PanelLeft } from "lucide-react";
+import { BarChart3, Database, Download, FileText, GitCompareArrows, History, LayoutDashboard, Layers3, LineChart, ListOrdered, LogOut, PanelLeft, Sigma, TableProperties, UsersRound } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Visão geral", path: "/dashboard", targetId: "visao-geral" },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", targetId: "dashboard" },
+  { icon: BarChart3, label: "Produção", path: "/dashboard#producao", targetId: "producao" },
+  { icon: UsersRound, label: "Clientes", path: "/dashboard#clientes", targetId: "clientes" },
+  { icon: Layers3, label: "Tipos", path: "/dashboard#tipos", targetId: "tipos" },
+  { icon: GitCompareArrows, label: "Comparações", path: "/dashboard#comparacoes", targetId: "comparacoes" },
+  { icon: LineChart, label: "Evolução", path: "/dashboard#evolucao", targetId: "evolucao" },
+  { icon: Sigma, label: "Estatísticas", path: "/dashboard#estatisticas", targetId: "estatisticas" },
+  { icon: ListOrdered, label: "Rankings", path: "/dashboard#rankings", targetId: "rankings" },
+  { icon: History, label: "Histórico", path: "/dashboard#historico", targetId: "historico" },
+  { icon: FileText, label: "Relatórios", path: "/dashboard#relatorios", targetId: "relatorios" },
+  { icon: Download, label: "Exportação", path: "/dashboard#exportacao", targetId: "exportacao" },
   { icon: Database, label: "Gestão de dados", path: "/dashboard#dados", targetId: "dados" },
-  { icon: History, label: "Importações", path: "/dashboard#importacoes", targetId: "importacoes" },
+  { icon: TableProperties, label: "Importações", path: "/dashboard#importacoes", targetId: "importacoes" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -188,7 +198,10 @@ function DashboardLayoutContent({
                       isActive={isActive}
                       onClick={() => {
                         if (item.targetId === "dados" && !document.getElementById(item.targetId)) document.getElementById("toggle-data-manager")?.click();
-                        window.setTimeout(() => document.getElementById(item.targetId ?? "")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+                        if (["dashboard", "producao", "clientes", "tipos", "comparacoes", "evolucao", "estatisticas", "rankings", "historico", "relatorios", "exportacao"].includes(item.targetId ?? "")) {
+                          window.dispatchEvent(new CustomEvent("bi:navigate", { detail: item.targetId }));
+                        }
+                        window.setTimeout(() => document.getElementById(item.targetId === "dashboard" ? "bi-workspace" : item.targetId ?? "")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
                         if (item.path === "/dashboard") setLocation("/dashboard");
                       }}
                       tooltip={item.label}

@@ -28,6 +28,11 @@ import {
   compararPeriodos,
   gerarRelatorioDeterministico,
   obterPeriodosDisponiveis,
+  analisarConcentracao,
+  analisarMixCategorias,
+  analisarAcumulado,
+  analisarSazonalidade,
+  criarMatrizClienteTipo,
 } from "./analytics";
 
 const productionInput = z.object({
@@ -47,10 +52,12 @@ const periodSelectionInput = z.object({
 
 const analyticsInput = z.object({
   months: z.array(z.string()).optional(),
+  years: z.array(z.number().int().min(2000).max(2100)).optional(),
   cliente: z.string().optional(),
   selectedClients: z.array(z.string().trim().min(1).max(255)).default([]),
   clientFilterMode: z.enum(["INCLUIR", "EXCLUIR"]).default("INCLUIR"),
   tipoPlaca: z.string().optional(),
+  tiposPlaca: z.array(z.string().trim().min(1).max(255)).optional(),
   categoria: z.enum(["TODOS", "OBRAS", "COMUNS"]).default("TODOS"),
   periodoA: periodSelectionInput.optional(),
   periodoB: periodSelectionInput.optional(),
@@ -98,7 +105,15 @@ export const appRouter = router({
           ? allHistoricalData.filter(item => input.months?.includes(item.mes))
           : allHistoricalData;
         const data = filterProductionData(allData, input);
-        const historicalFilteredData = filterProductionData(allData, input);
+        // A comparação A/B mantém clientes, tipos e segmento globais, mas usa o
+        // histórico completo: mês/ano são definidos pelos dois períodos reais.
+        const historicalFilteredData = filterProductionData(allHistoricalData, {
+          selectedClients: input.selectedClients,
+          clientFilterMode: input.clientFilterMode,
+          tipoPlaca: input.tipoPlaca,
+          tiposPlaca: input.tiposPlaca,
+          categoria: input.categoria,
+        });
         const uploads = await db.getProductionUploadsByUser(ctx.user.id);
         const quality = uploads.reduce(
           (summary, upload) => ({
@@ -125,6 +140,11 @@ export const appRouter = router({
           metricasExecutivas,
           analiseClientes: analisarClientes(data),
           analiseTipos: analisarTipos(data),
+          concentracao: analisarConcentracao(data),
+          mixCategorias: analisarMixCategorias(data),
+          evolucaoAcumulada: analisarAcumulado(data),
+          sazonalidade: analisarSazonalidade(data),
+          matrizClienteTipo: criarMatrizClienteTipo(data),
           comparacaoPeriodos,
           relatorioDeterministico: gerarRelatorioDeterministico(
             comparacaoPeriodos,
@@ -147,7 +167,7 @@ export const appRouter = router({
             new Set(allHistoricalData.map(item => item.cliente))
           ).sort(),
           tiposPlaca: Array.from(
-            new Set(historicalFilteredData.map(item => item.tipoPlaca))
+            new Set(allHistoricalData.map(item => item.tipoPlaca))
           ).sort(),
           mesesDisponiveis: Array.from(
             new Set(allHistoricalData.map(item => item.mes))

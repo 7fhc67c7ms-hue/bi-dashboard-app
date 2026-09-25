@@ -29,17 +29,23 @@ import ExecutiveAnalyticsTabs from "./ExecutiveAnalyticsTabs";
 import ClientFilterSelector from "./ClientFilterSelector";
 import { downloadProductionAnalysisPdf } from "@/lib/analysisPdf";
 import { describeClientFilter } from "@/lib/clientFilterLabel";
+import BIWorkspace from "./BIWorkspace";
 
 interface DashboardContentProps {
   user: User | null;
 }
 
 export default function DashboardContent({ user }: DashboardContentProps) {
+  const [analysisMode, setAnalysisMode] = useState<"EXPLORAR" | "RELATORIO">(
+    "EXPLORAR"
+  );
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([]);
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
   const [clientFilterMode, setClientFilterMode] =
     useState<ClientFilterMode>("INCLUIR");
   const [selectedPlate, setSelectedPlate] = useState("");
+  const [selectedPlates, setSelectedPlates] = useState<string[]>([]);
   const [category, setCategory] = useState<"TODOS" | "OBRAS" | "COMUNS">(
     "TODOS"
   );
@@ -48,22 +54,33 @@ export default function DashboardContent({ user }: DashboardContentProps) {
   const [showUploader, setShowUploader] = useState(false);
   const [showRecords, setShowRecords] = useState(false);
   const [showUploads, setShowUploads] = useState(false);
+  const [reportOptions, setReportOptions] = useState({
+    incluirGraficos: true,
+    incluirTabelas: true,
+    incluirTexto: true,
+    incluirDetalhesClientes: true,
+    incluirComparacao: true,
+  });
 
   const queryInput = useMemo(
     () => ({
       months: selectedMonths.length > 0 ? selectedMonths : undefined,
+      years: selectedYears.length > 0 ? selectedYears : undefined,
       selectedClients,
       clientFilterMode,
-      tipoPlaca: selectedPlate || undefined,
+      tipoPlaca: selectedPlates.length === 0 ? selectedPlate || undefined : undefined,
+      tiposPlaca: selectedPlates.length > 0 ? selectedPlates : undefined,
       categoria: category,
       periodoA,
       periodoB,
     }),
     [
       selectedMonths,
+      selectedYears,
       selectedClients,
       clientFilterMode,
       selectedPlate,
+      selectedPlates,
       category,
       periodoA,
       periodoB,
@@ -91,9 +108,11 @@ export default function DashboardContent({ user }: DashboardContentProps) {
 
   const clearFilters = () => {
     setSelectedMonths([]);
+    setSelectedYears([]);
     setSelectedClients([]);
     setClientFilterMode("INCLUIR");
     setSelectedPlate("");
+    setSelectedPlates([]);
     setCategory("TODOS");
   };
 
@@ -127,7 +146,8 @@ export default function DashboardContent({ user }: DashboardContentProps) {
   const filterDescription = [
     describeClientFilter({ mode: clientFilterMode, clients: selectedClients }),
     `Meses: ${selectedMonths.length ? selectedMonths.join(", ") : "todos"}`,
-    `Tipo: ${selectedPlate || "todos"}`,
+    `Anos: ${selectedYears.length ? selectedYears.join(", ") : "todos"}`,
+    `Tipos: ${selectedPlates.length ? selectedPlates.join(", ") : selectedPlate || "todos"}`,
     `Segmento: ${category === "TODOS" ? "todos" : category === "OBRAS" ? "obras" : "comuns"}`,
     `Período A: ${formatPeriod(periodoA)}`,
     `Período B: ${formatPeriod(periodoB)}`,
@@ -205,8 +225,35 @@ export default function DashboardContent({ user }: DashboardContentProps) {
       filterDescription,
       fileName: "relatorio-producao-completo",
       data: analyticsData,
+      options: reportOptions,
     });
     toast.success("PDF gerado com sucesso");
+  };
+
+  const exportExcel = () => {
+    const records = recordsQuery.data ?? [];
+    const rows = [
+      ["ROMANEIO", "CLIENTE", "TIPO DE PLACA", "QUANTIDADE", "MÊS", "ANO"],
+      ...records.map(record => [
+        record.romaneio ?? "",
+        record.cliente,
+        record.tipoPlaca,
+        String(record.quantidade),
+        record.mes,
+        String(record.ano),
+      ]),
+    ];
+    const csv = rows
+      .map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(";"))
+      .join("\n");
+    const url = URL.createObjectURL(
+      new Blob(["\ufeff" + csv], { type: "application/vnd.ms-excel;charset=utf-8" })
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `producao-excel-${new Date().toISOString().slice(0, 10)}.xls`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -304,6 +351,26 @@ export default function DashboardContent({ user }: DashboardContentProps) {
         )}
 
         <section className="mb-8 space-y-4" aria-label="Filtros do dashboard">
+          <Card className="border-primary/20 bg-primary/5 shadow-sm">
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                  Modo de trabalho
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Explorar atualiza todo o BI; Relatório prepara as seções e exportações.
+                </p>
+              </div>
+              <div className="flex rounded-lg border bg-background p-1">
+                <Button size="sm" variant={analysisMode === "EXPLORAR" ? "default" : "ghost"} onClick={() => setAnalysisMode("EXPLORAR")}>
+                  Explorar
+                </Button>
+                <Button size="sm" variant={analysisMode === "RELATORIO" ? "default" : "ghost"} onClick={() => setAnalysisMode("RELATORIO")}>
+                  Relatório
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
           <MonthSelector
             selectedMonths={selectedMonths}
             onMonthsChange={setSelectedMonths}
@@ -316,9 +383,21 @@ export default function DashboardContent({ user }: DashboardContentProps) {
             onModeChange={setClientFilterMode}
           />
           <Card className="border-border/70 bg-card/80 shadow-lg">
-            <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-end">
+            <CardContent className="space-y-4 p-4">
+              <div className="grid gap-3 md:grid-cols-3">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Ano (seleção múltipla)</p>
+                  <div className="mt-1 flex min-h-10 flex-wrap gap-2 rounded-md border p-2">
+                    {Array.from(new Set((analyticsData?.periodosDisponiveis ?? []).map(item => item.ano))).sort((a, b) => a - b).map(year => (
+                      <label key={year} className="flex items-center gap-2 rounded border px-2 py-1 text-sm">
+                        <input type="checkbox" checked={selectedYears.includes(year)} onChange={() => setSelectedYears(current => current.includes(year) ? current.filter(item => item !== year) : [...current, year])} />
+                        {year}
+                      </label>
+                    ))}
+                  </div>
+                </div>
               <label className="flex-1 space-y-1 text-xs font-medium text-muted-foreground">
-                Tipo de placa
+                Tipo de placa (seleção rápida)
                 <select
                   value={selectedPlate}
                   onChange={event => setSelectedPlate(event.target.value)}
@@ -346,9 +425,27 @@ export default function DashboardContent({ user }: DashboardContentProps) {
                   <option value="OBRAS">Clientes de obras</option>
                 </select>
               </label>
-              <Button variant="outline" onClick={clearFilters}>
-                Limpar filtros
-              </Button>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Tipos de placa (seleção múltipla)</p>
+                <div className="mt-1 grid max-h-32 gap-2 overflow-y-auto rounded-md border p-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {analyticsData?.tiposPlaca.map(plate => (
+                    <label key={plate} className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" checked={selectedPlates.includes(plate)} onChange={() => setSelectedPlates(current => current.includes(plate) ? current.filter(item => item !== plate) : [...current, plate])} />
+                      <span className="truncate" title={plate}>{plate}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex gap-2">
+                  <Button variant="outline" disabled title="Indisponível: schema sem DATA diária">Dia</Button>
+                  <Button variant="outline" disabled title="Indisponível: schema sem DATA diária">Semana</Button>
+                  <span className="self-center text-xs text-muted-foreground">Mês · trimestre · semestre · ano · personalizado via seleções acima</span>
+                </div>
+                <Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Dia e semana estão desabilitados porque o schema real contém ANO e MÊS, mas não DATA diária.</p>
             </CardContent>
           </Card>
         </section>
@@ -416,6 +513,13 @@ export default function DashboardContent({ user }: DashboardContentProps) {
                   Exportar CSV
                 </Button>
                 <Button
+                  variant="outline"
+                  onClick={exportExcel}
+                  disabled={!recordsQuery.data?.length}
+                >
+                  Excel compatível
+                </Button>
+                <Button
                   id="toggle-data-manager"
                   variant="outline"
                   onClick={() => setShowRecords(value => !value)}
@@ -425,49 +529,18 @@ export default function DashboardContent({ user }: DashboardContentProps) {
                 </Button>
               </div>
             </div>
-            <KPICards
-              kpis={analyticsData.kpis}
-              filterDescription={filterDescription}
-            />
-            <AdvancedMetrics
-              metrics={analyticsData.metricasAvancadas}
-              filterDescription={filterDescription}
-            />
-            <ProductionTable
-              data={analyticsData.tabelaProducao}
-              filterDescription={filterDescription}
-            />
-            <div className="grid gap-6 lg:grid-cols-2">
-              <RankingSection
-                title="Ranking de Clientes Comuns"
-                data={analyticsData.rankingComuns}
-                filterDescription={filterDescription}
-              />
-              <RankingSection
-                title="Ranking de Clientes de Obras"
-                data={analyticsData.rankingObras}
-                filterDescription={filterDescription}
-              />
-            </div>
-            <ChartsSection
-              topProdutos={analyticsData.topProdutos}
-              comparacaoMensalCronologica={
-                analyticsData.comparacaoMensalCronologica
-              }
-              comparacaoMensalOrdenada={analyticsData.comparacaoMensalOrdenada}
-              filterDescription={filterDescription}
-            />
-            <ProductionAnalysisTabs
-              data={analyticsData}
-              selectedMonths={selectedMonths}
-            />
-            <ExecutiveAnalyticsTabs
+            <BIWorkspace
               data={analyticsData}
               periodoA={periodoA}
               periodoB={periodoB}
               onPeriodoAChange={setPeriodoA}
               onPeriodoBChange={setPeriodoB}
-              filterDescription={filterDescription}
+              onExportPdf={exportPdf}
+              onExportCsv={exportCsv}
+              onExportExcel={exportExcel}
+              reportOptions={reportOptions}
+              onReportOptionsChange={setReportOptions}
+              analysisMode={analysisMode}
             />
             <MarketInsights />
             {showRecords && (

@@ -16,6 +16,19 @@ describe("Production filters", () => {
   it("combina cliente e modelo", () => {
     expect(filterProductionData(rows, { cliente: "ALFA", tipoPlaca: "OVAL" })).toHaveLength(2);
   });
+  it("filtra por múltiplos tipos e anos sem alterar os dados de origem", () => {
+    const historical = [
+      ...rows,
+      { ...rows[0], id: 5, ano: 2025, tipoPlaca: "QUAD" },
+    ];
+    expect(
+      filterProductionData(historical, {
+        years: [2025],
+        tiposPlaca: ["QUAD", "OVAL"],
+      }).map(row => [row.ano, row.tipoPlaca])
+    ).toEqual([[2025, "QUAD"]]);
+    expect(historical).toHaveLength(4);
+  });
   it("inclui somente os clientes selecionados", () => {
     expect(filterProductionData(rows, { selectedClients: ["ALFA"], clientFilterMode: "INCLUIR" }).map((row) => row.cliente)).toEqual(["ALFA", "ALFA"]);
   });

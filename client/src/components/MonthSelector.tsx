@@ -57,6 +57,28 @@ export default function MonthSelector({
         </div>
       </CardHeader>
       <CardContent>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {[
+            ["1º trimestre", MESES.slice(0, 3)],
+            ["2º trimestre", MESES.slice(3, 6)],
+            ["3º trimestre", MESES.slice(6, 9)],
+            ["4º trimestre", MESES.slice(9, 12)],
+            ["1º semestre", MESES.slice(0, 6)],
+            ["2º semestre", MESES.slice(6, 12)],
+            ["Ano inteiro", MESES],
+          ].map(([label, months]) => (
+            <Button
+              key={label as string}
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onMonthsChange(months as string[])}
+              className="border-slate-600 text-xs text-slate-300 hover:bg-slate-700"
+            >
+              {label as string}
+            </Button>
+          ))}
+        </div>
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
           {MESES.map((month) => (
             <Button
