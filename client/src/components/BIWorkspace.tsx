@@ -286,9 +286,20 @@ export default function BIWorkspace({
     return MONTHS.filter(month => points.has(month)).map(month => points.get(month)!);
   }, [comparison]);
   const ranking = useMemo(() => {
+    const clientChanges = new Map(
+      [...comparison.clientesAumentaram, ...comparison.clientesDiminuiram, ...comparison.clientesEstaveis]
+        .map(item => [item.cliente, item] as const)
+    );
+    const typeChanges = new Map(
+      [...comparison.tiposAumentaram, ...comparison.tiposDiminuiram]
+        .map(item => [item.tipoPlaca, item] as const)
+    );
     if (rankingEntity === "tipos") {
       return data.analiseTipos
-        .map(item => ({ nome: item.tipoPlaca, total: item.total, crescimento: item.crescimentoAbsoluto, percentual: item.crescimentoPercentual ?? 0 }))
+        .map(item => {
+          const change = typeChanges.get(item.tipoPlaca);
+          return { nome: item.tipoPlaca, total: item.total, crescimento: change?.diferencaAbsoluta ?? item.crescimentoAbsoluto, percentual: change?.diferencaPercentual ?? item.crescimentoPercentual ?? 0 };
+        })
         .sort((a, b) => {
           if (rankingMetric === "total") return b.total - a.total;
           if (rankingMetric === "crescimentoAbs") return b.crescimento - a.crescimento;
@@ -298,7 +309,10 @@ export default function BIWorkspace({
         });
     }
     return data.analiseClientes
-      .map(item => ({ nome: item.cliente, total: item.total, crescimento: item.crescimentoAbsoluto, percentual: item.crescimentoPercentual ?? 0 }))
+      .map(item => {
+        const change = clientChanges.get(item.cliente);
+        return { nome: item.cliente, total: item.total, crescimento: change?.diferencaAbsoluta ?? item.crescimentoAbsoluto, percentual: change?.diferencaPercentual ?? item.crescimentoPercentual ?? 0 };
+      })
       .sort((a, b) => {
         if (rankingMetric === "total") return b.total - a.total;
         if (rankingMetric === "crescimentoAbs") return b.crescimento - a.crescimento;
@@ -417,7 +431,7 @@ export default function BIWorkspace({
     if (section === "rankings") {
       return (
         <>
-          <SectionTitle title="Rankings configuráveis" description="Escolha entidade e métrica; o período é o recorte global e o crescimento usa a primeira e última observação disponíveis." />
+          <SectionTitle title="Rankings configuráveis" description="Escolha entidade e métrica; quando os períodos A e B estão configurados, crescimento e redução usam essa comparação." />
           <div className="mb-4 flex flex-wrap gap-3"><label className="text-xs text-muted-foreground">Entidade<select className="ml-2 h-9 rounded-md border bg-background px-2 text-sm" value={rankingEntity} onChange={event => setRankingEntity(event.target.value as typeof rankingEntity)}><option value="clientes">Clientes</option><option value="tipos">Tipos</option></select></label><label className="text-xs text-muted-foreground">Métrica<select className="ml-2 h-9 rounded-md border bg-background px-2 text-sm" value={rankingMetric} onChange={event => setRankingMetric(event.target.value as typeof rankingMetric)}><option value="total">Volume total</option><option value="crescimentoAbs">Maior aumento absoluto</option><option value="crescimentoPct">Maior aumento percentual</option><option value="reducaoAbs">Maior redução absoluta</option><option value="reducaoPct">Maior redução percentual</option></select></label></div>
           <div className="grid gap-4 xl:grid-cols-2"><ChartCard title="Ranking em barras"><ResponsiveContainer width="100%" height="100%"><BarChart data={ranking.slice(0, 10)} layout="vertical" margin={{ left: 70 }}><CartesianGrid strokeDasharray="3 3" opacity={0.25} /><XAxis type="number" /><YAxis type="category" dataKey="nome" width={130} fontSize={10} /><Tooltip /><Bar dataKey={rankingMetric === "total" ? "total" : rankingMetric.endsWith("Pct") ? "percentual" : "crescimento"} fill={rankingMetric.startsWith("reducao") ? "#ef4444" : "#2563eb"} /></BarChart></ResponsiveContainer></ChartCard><Card><CardHeader><CardTitle>Classificação completa</CardTitle></CardHeader><CardContent><DataTable columns={["Posição", rankingEntity === "clientes" ? "Cliente" : "Tipo", "Total", "Variação absoluta", "Variação percentual"]} rows={ranking.map((item, index) => [index + 1, item.nome, n(item.total), n(item.crescimento), pct(item.percentual)])} minWidth={620} /></CardContent></Card></div>
         </>
