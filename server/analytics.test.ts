@@ -12,6 +12,11 @@ import {
   criarMatrizModeloMes,
   calcularResumoMensal,
   obterModelosPorMes,
+  calcularMetricasExecutivas,
+  analisarClientes,
+  analisarTipos,
+  compararPeriodos,
+  gerarRelatorioDeterministico,
 } from "./analytics";
 import { ProductionData } from "../drizzle/schema";
 
@@ -196,46 +201,189 @@ describe("Analytics Functions", () => {
     it("deve listar modelos por mês com participação mensal", () => {
       const modelos = obterModelosPorMes(mockData);
       expect(modelos).toEqual([
-        { mes: "JANEIRO", tipoPlaca: "RET - 8x20cm", quantidade: 100, participacaoMes: 66.7 },
-        { mes: "JANEIRO", tipoPlaca: "OVAL - 9x12cm", quantidade: 50, participacaoMes: 33.3 },
-        { mes: "FEVEREIRO", tipoPlaca: "OVAL - 9x12cm", quantidade: 120, participacaoMes: 61.5 },
-        { mes: "FEVEREIRO", tipoPlaca: "RET - 8x20cm", quantidade: 75, participacaoMes: 38.5 },
+        {
+          mes: "JANEIRO",
+          tipoPlaca: "RET - 8x20cm",
+          quantidade: 100,
+          participacaoMes: 66.7,
+        },
+        {
+          mes: "JANEIRO",
+          tipoPlaca: "OVAL - 9x12cm",
+          quantidade: 50,
+          participacaoMes: 33.3,
+        },
+        {
+          mes: "FEVEREIRO",
+          tipoPlaca: "OVAL - 9x12cm",
+          quantidade: 120,
+          participacaoMes: 61.5,
+        },
+        {
+          mes: "FEVEREIRO",
+          tipoPlaca: "RET - 8x20cm",
+          quantidade: 75,
+          participacaoMes: 38.5,
+        },
       ]);
     });
 
     it("deve montar matriz modelo por mês e ordenar pelo total", () => {
       const matriz = criarMatrizModeloMes(mockData);
       expect(matriz.meses).toEqual(["JANEIRO", "FEVEREIRO"]);
-      expect(matriz.linhas).toEqual([
-        { tipoPlaca: "OVAL - 9x12cm", valores: { JANEIRO: 50, FEVEREIRO: 120 }, total: 170 },
-        { tipoPlaca: "RET - 8x20cm", valores: { JANEIRO: 100, FEVEREIRO: 75 }, total: 175 },
-      ].sort((a, b) => b.total - a.total));
+      expect(matriz.linhas).toEqual(
+        [
+          {
+            tipoPlaca: "OVAL - 9x12cm",
+            valores: { JANEIRO: 50, FEVEREIRO: 120 },
+            total: 170,
+          },
+          {
+            tipoPlaca: "RET - 8x20cm",
+            valores: { JANEIRO: 100, FEVEREIRO: 75 },
+            total: 175,
+          },
+        ].sort((a, b) => b.total - a.total)
+      );
     });
 
     it("deve resumir cada mês com pedidos, modelo estrela e variação", () => {
       const resumo = calcularResumoMensal(mockData);
       expect(resumo).toEqual([
-        { mes: "JANEIRO", total: 150, numeroPedidos: 2, modelosAtivos: 2, modeloEstrela: "RET - 8x20cm", participacaoModeloEstrela: 66.7, variacaoPercentual: null },
-        { mes: "FEVEREIRO", total: 195, numeroPedidos: 2, modelosAtivos: 2, modeloEstrela: "OVAL - 9x12cm", participacaoModeloEstrela: 61.5, variacaoPercentual: 30 },
+        {
+          mes: "JANEIRO",
+          total: 150,
+          numeroPedidos: 2,
+          modelosAtivos: 2,
+          modeloEstrela: "RET - 8x20cm",
+          participacaoModeloEstrela: 66.7,
+          variacaoPercentual: null,
+        },
+        {
+          mes: "FEVEREIRO",
+          total: 195,
+          numeroPedidos: 2,
+          modelosAtivos: 2,
+          modeloEstrela: "OVAL - 9x12cm",
+          participacaoModeloEstrela: 61.5,
+          variacaoPercentual: 30,
+        },
       ]);
     });
 
     it("deve calcular o mix completo com recorrência e pico", () => {
       const mix = analisarMixModelos(mockData);
-      expect(mix).toEqual([
-        { tipoPlaca: "OVAL - 9x12cm", total: 170, participacao: 49.3, mesesAtivos: 2, mediaMensal: 85, mesPico: "FEVEREIRO", quantidadeMesPico: 120 },
-        { tipoPlaca: "RET - 8x20cm", total: 175, participacao: 50.7, mesesAtivos: 2, mediaMensal: 87.5, mesPico: "JANEIRO", quantidadeMesPico: 100 },
-      ].sort((a, b) => b.total - a.total));
+      expect(mix).toEqual(
+        [
+          {
+            tipoPlaca: "OVAL - 9x12cm",
+            total: 170,
+            participacao: 49.3,
+            mesesAtivos: 2,
+            mediaMensal: 85,
+            mesPico: "FEVEREIRO",
+            quantidadeMesPico: 120,
+          },
+          {
+            tipoPlaca: "RET - 8x20cm",
+            total: 175,
+            participacao: 50.7,
+            mesesAtivos: 2,
+            mediaMensal: 87.5,
+            mesPico: "JANEIRO",
+            quantidadeMesPico: 100,
+          },
+        ].sort((a, b) => b.total - a.total)
+      );
     });
 
     it("deve comparar dois ou mais meses por modelo e total", () => {
       const comparacao = compararMeses(mockData, ["FEVEREIRO", "JANEIRO"]);
       expect(comparacao.meses).toEqual(["JANEIRO", "FEVEREIRO"]);
-      expect(comparacao.linhas.find((linha) => linha.tipoPlaca === "OVAL - 9x12cm")).toMatchObject({ tipoPlaca: "OVAL - 9x12cm", valores: { JANEIRO: 50, FEVEREIRO: 120 }, diferencaPrimeiroUltimo: 70, variacaoPercentual: 140 });
+      expect(
+        comparacao.linhas.find(linha => linha.tipoPlaca === "OVAL - 9x12cm")
+      ).toMatchObject({
+        tipoPlaca: "OVAL - 9x12cm",
+        valores: { JANEIRO: 50, FEVEREIRO: 120 },
+        diferencaPrimeiroUltimo: 70,
+        variacaoPercentual: 140,
+      });
       expect(comparacao.totais).toEqual([
         { mes: "JANEIRO", total: 150, variacaoPercentual: null },
         { mes: "FEVEREIRO", total: 195, variacaoPercentual: 30 },
       ]);
     });
+  });
+});
+
+describe("Análises executivas e comparação de períodos", () => {
+  const historico: ProductionData[] = [
+    { ...mockData[0], id: 10, mes: "JANEIRO", ano: 2025, quantidade: 100 },
+    { ...mockData[1], id: 11, mes: "JANEIRO", ano: 2025, quantidade: 50 },
+    { ...mockData[0], id: 12, mes: "FEVEREIRO", ano: 2025, quantidade: 20 },
+    { ...mockData[0], id: 13, mes: "JANEIRO", ano: 2026, quantidade: 150 },
+    { ...mockData[1], id: 14, mes: "JANEIRO", ano: 2026, quantidade: 10 },
+    { ...mockData[0], id: 15, mes: "FEVEREIRO", ano: 2026, quantidade: 30 },
+    {
+      ...mockData[0],
+      id: 16,
+      mes: "FEVEREIRO",
+      ano: 2026,
+      quantidade: 5,
+      tipoPlaca: "OVAL - 8x10cm",
+    },
+  ];
+
+  it("calcula média, mediana, extremos, desvio padrão e deixa dias indisponíveis", () => {
+    const metrics = calcularMetricasExecutivas(historico);
+    expect(metrics.totalProducao).toBe(365);
+    expect(metrics.totalClientes).toBe(2);
+    expect(metrics.mediaPorCliente).toBe(182.5);
+    expect(metrics.medianaPorCliente).toBe(182.5);
+    expect(metrics.minimoPorCliente).toBe(60);
+    expect(metrics.maximoPorCliente).toBe(305);
+    expect(metrics.diasProducao).toBeNull();
+    expect(metrics.dadosDiariosDisponiveis).toBe(false);
+  });
+
+  it("analisa clientes e tipos sem misturar as dimensões", () => {
+    const clientes = analisarClientes(historico);
+    const tipos = analisarTipos(historico);
+    expect(clientes[0]).toMatchObject({
+      cliente: "CLIENTE A",
+      total: 305,
+      tipos: 2,
+      tipoMaisProduzido: "RET - 8x20cm",
+    });
+    expect(tipos[0]).toMatchObject({
+      tipoPlaca: "RET - 8x20cm",
+      total: 300,
+      clientes: 1,
+    });
+    expect(tipos[0].maiorCliente?.nome).toBe("CLIENTE A");
+    expect(tipos[0].evolucaoMensal).toHaveLength(4);
+  });
+
+  it("compara períodos, classifica clientes e gera texto determinístico", () => {
+    const comparison = compararPeriodos(
+      historico,
+      { ano: 2025, mesInicio: "JANEIRO", mesFim: "FEVEREIRO" },
+      { ano: 2026, mesInicio: "JANEIRO", mesFim: "FEVEREIRO" }
+    );
+    expect(comparison.disponivel).toBe(true);
+    expect(comparison.periodoA.total).toBe(170);
+    expect(comparison.periodoB.total).toBe(195);
+    expect(comparison.diferencaAbsoluta).toBe(25);
+    expect(comparison.diferencaPercentual).toBe(14.7);
+    expect(comparison.clientesEstaveis).toHaveLength(0);
+    expect(comparison.clientesAumentaram.map(item => item.cliente)).toContain(
+      "CLIENTE A"
+    );
+    expect(comparison.clientesDiminuiram.map(item => item.cliente)).toContain(
+      "CLIENTE B OBRAS"
+    );
+    const report = gerarRelatorioDeterministico(comparison, historico);
+    expect(report).toContain("Resumo da produção");
+    expect(report).toContain("25 placas");
   });
 });
