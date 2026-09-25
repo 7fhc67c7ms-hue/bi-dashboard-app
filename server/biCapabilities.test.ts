@@ -136,6 +136,8 @@ describe("capacidades completas do BI", () => {
     expect(seasonality.linhas.find(item => item.mes === "JANEIRO")?.valores["2026"]).toBe(170);
     const matrix = criarMatrizClienteTipo(history);
     expect(matrix.valores.RECORRENTE["RET - 8x20"]).toBe(270);
+    expect(matrix.anos).toEqual([2024, 2025, 2026]);
+    expect(matrix.valoresPorAno["2026"].RECORRENTE["RET - 8x20"]).toBe(170);
     const matrixTotal = Object.values(matrix.valores).reduce(
       (sum, client) => sum + Object.values(client).reduce((inner, value) => inner + value, 0),
       0

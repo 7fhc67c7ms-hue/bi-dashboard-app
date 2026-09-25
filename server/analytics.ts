@@ -990,10 +990,20 @@ export function criarMatrizClienteTipo(dados: ProductionData[]): ClientTypeMatri
   const valores: Record<string, Record<string, number>> = Object.fromEntries(
     clientes.map(cliente => [cliente, Object.fromEntries(tipos.map(tipo => [tipo, 0]))])
   );
+  const anos = Array.from(new Set(dados.map(item => item.ano))).sort((a, b) => a - b);
+  const valoresPorAno: Record<string, Record<string, Record<string, number>>> = Object.fromEntries(
+    anos.map(ano => [
+      String(ano),
+      Object.fromEntries(
+        clientes.map(cliente => [cliente, Object.fromEntries(tipos.map(tipo => [tipo, 0]))])
+      ),
+    ])
+  );
   dados.forEach(item => {
     valores[item.cliente][item.tipoPlaca] += item.quantidade;
+    valoresPorAno[String(item.ano)][item.cliente][item.tipoPlaca] += item.quantidade;
   });
-  return { clientes, tipos, valores };
+  return { clientes, tipos, valores, anos, valoresPorAno };
 }
 
 /** Texto determinístico: nenhuma frase depende de opinião ou serviço externo. */

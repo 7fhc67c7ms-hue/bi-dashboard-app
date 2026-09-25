@@ -199,6 +199,8 @@ export interface ClientTypeMatrix {
   clientes: string[];
   tipos: string[];
   valores: Record<string, Record<string, number>>;
+  anos: number[];
+  valoresPorAno: Record<string, Record<string, Record<string, number>>>;
 }
 
 export interface AvailablePeriod {

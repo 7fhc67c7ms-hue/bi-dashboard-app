@@ -88,10 +88,12 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
-function Metric({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: string }) {
+function Metric({ label, value, hint, accent, onClick }: { label: string; value: string; hint?: string; accent?: string; onClick?: () => void }) {
   return (
     <button
       type="button"
+      onClick={onClick}
+      aria-label={`${label}: ${value}${hint ? `. ${hint}` : ""}`}
       className="min-h-28 rounded-xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
       title={hint}
     >
@@ -312,16 +314,16 @@ export default function BIWorkspace({
         <>
           <SectionTitle title="Dashboard executivo" description="Indicadores clicáveis e rastreáveis, calculados sobre todos os filtros globais ativos." />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-            <Metric label="Produção total" value={n(metrics.totalProducao)} hint={`${metrics.mesesComProducao} mês(es) com produção`} />
-            <Metric label="Clientes" value={n(metrics.totalClientes)} hint={metrics.maiorCliente ? `Maior: ${metrics.maiorCliente.nome}` : "Sem clientes"} />
+            <Metric label="Produção total" value={n(metrics.totalProducao)} hint={`${metrics.mesesComProducao} mês(es) com produção`} onClick={() => setSection("producao")} />
+            <Metric label="Clientes" value={n(metrics.totalClientes)} hint={metrics.maiorCliente ? `Maior: ${metrics.maiorCliente.nome}` : "Sem clientes"} onClick={() => setSection("clientes")} />
             <Metric label="Média por cliente" value={n(metrics.mediaPorCliente)} hint={`Mediana: ${n(metrics.medianaPorCliente)}`} />
             <Metric label="Mínimo / máximo" value={`${n(metrics.minimoPorCliente)} / ${n(metrics.maximoPorCliente)}`} hint={`Desvio padrão: ${n(metrics.desvioPadraoPorCliente)}`} />
             <Metric label="Média mensal" value={n(metrics.mediaMensal)} hint="Total ÷ meses com produção" />
             <Metric label="Média diária" value={metrics.mediaDiaria === null ? "Indisponível" : n(metrics.mediaDiaria)} hint="O schema não possui campo DATA diária" />
             <Metric label="Média semanal" value={metrics.mediaSemanal === null ? "Indisponível" : n(metrics.mediaSemanal)} hint="O schema não possui campo DATA diária" />
-            <Metric label="Tipos produzidos" value={n(metrics.tiposProduzidos)} hint={`Produto estrela: ${metrics.produtoEstrela}`} />
-            <Metric label="Concentração Top 5" value={pct(metrics.participacaoTop5)} hint={`Demais clientes: ${pct(data.concentracao.demaisParticipacao)}`} />
-            <Metric label="Variação recente" value={metrics.variacaoAbsoluta === null ? "Indisponível" : `${metrics.variacaoAbsoluta >= 0 ? "+" : ""}${n(metrics.variacaoAbsoluta)}`} hint={`${metrics.periodoAnterior ?? "—"} → ${metrics.periodoAtual ?? "—"} · ${pct(metrics.variacaoPercentual)}`} accent={metrics.variacaoAbsoluta === null ? undefined : deltaClass(metrics.variacaoAbsoluta)} />
+            <Metric label="Tipos produzidos" value={n(metrics.tiposProduzidos)} hint={`Produto estrela: ${metrics.produtoEstrela}`} onClick={() => setSection("tipos")} />
+            <Metric label="Concentração Top 5" value={pct(metrics.participacaoTop5)} hint={`Demais clientes: ${pct(data.concentracao.demaisParticipacao)}`} onClick={() => setSection("clientes")} />
+            <Metric label="Variação recente" value={metrics.variacaoAbsoluta === null ? "Indisponível" : `${metrics.variacaoAbsoluta >= 0 ? "+" : ""}${n(metrics.variacaoAbsoluta)}`} hint={`${metrics.periodoAnterior ?? "—"} → ${metrics.periodoAtual ?? "—"} · ${pct(metrics.variacaoPercentual)}`} accent={metrics.variacaoAbsoluta === null ? undefined : deltaClass(metrics.variacaoAbsoluta)} onClick={() => setSection("comparacoes")} />
           </div>
           <div className="mt-6 grid gap-4 xl:grid-cols-2">
             <ChartCard title="Linha · evolução mensal">
@@ -359,7 +361,8 @@ export default function BIWorkspace({
           <Card className="mt-4"><CardHeader><CardTitle>Tabela comparativa entre clientes</CardTitle></CardHeader><CardContent><DataTable columns={["Cliente", "Total", "Média/mês", "Maior mês", "Menor mês", "Tipos", "Participação", "Ranking"]} rows={comparisonRows.map(item => [item.cliente, n(item.total), n(item.mediaMensal), item.maiorMes ? `${item.maiorMes.nome}: ${n(item.maiorMes.quantidade)}` : "—", item.menorMes ? `${item.menorMes.nome}: ${n(item.menorMes.quantidade)}` : "—", item.tipos, pct(item.participacao), `#${item.rankingHistorico}`])} /></CardContent></Card>
           {comparisonRows.length > 0 && <div className="mt-4"><ChartCard title="Evolução dos clientes selecionados"><ResponsiveContainer width="100%" height="100%"><LineChart data={comparisonChart}><CartesianGrid strokeDasharray="3 3" opacity={0.25} /><XAxis dataKey="periodo" fontSize={11} /><YAxis /><Tooltip /><Legend />{comparisonRows.map((item, index) => <Line key={item.cliente} type="monotone" dataKey={item.cliente} stroke={COLORS[index % COLORS.length]} strokeWidth={2} />)}</LineChart></ResponsiveContainer></ChartCard></div>}
           <Card className="mt-4"><CardHeader><CardTitle>Drill-down individual</CardTitle></CardHeader><CardContent className="space-y-4"><select value={client?.cliente ?? ""} onChange={event => setSelectedClientDrill(event.target.value)} className="h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm">{data.analiseClientes.map(item => <option key={item.cliente}>{item.cliente}</option>)}</select>{client ? <><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Total" value={n(client.total)} /><Metric label="Tipo principal" value={client.tipoMaisProduzido} /><Metric label="Crescimento" value={pct(client.crescimentoPercentual)} accent={deltaClass(client.crescimentoAbsoluto)} /><Metric label="Ranking histórico" value={`#${client.rankingHistorico}`} /></div><DataTable columns={["Período", "Ano", "Produção"]} rows={client.evolucaoMensal.map(point => [point.periodo, point.ano, n(point.quantidade)])} minWidth={480} /><DataTable columns={["Tipo", "Produção"]} rows={client.mixTipos.map(item => [item.nome, n(item.quantidade)])} minWidth={480} /></> : <Empty>Nenhum cliente no recorte.</Empty>}</CardContent></Card>
-          <Card className="mt-4"><CardHeader><CardTitle>Matriz cliente × tipo</CardTitle></CardHeader><CardContent><DataTable columns={["Cliente", ...data.matrizClienteTipo.tipos]} rows={data.matrizClienteTipo.clientes.map(clienteName => [clienteName, ...data.matrizClienteTipo.tipos.map(type => n(data.matrizClienteTipo.valores[clienteName]?.[type] ?? 0))])} minWidth={900} /></CardContent></Card>
+          <Card className="mt-4"><CardHeader><CardTitle>Matriz cliente × tipo · total histórico</CardTitle></CardHeader><CardContent><DataTable columns={["Cliente", ...data.matrizClienteTipo.tipos]} rows={data.matrizClienteTipo.clientes.map(clienteName => [clienteName, ...data.matrizClienteTipo.tipos.map(type => n(data.matrizClienteTipo.valores[clienteName]?.[type] ?? 0))])} minWidth={900} /></CardContent></Card>
+          <Card className="mt-4"><CardHeader><CardTitle>Matriz cliente × tipo · comparação anual</CardTitle><p className="text-sm text-muted-foreground">Mostra a mudança do mix por cliente entre o primeiro e o último ano disponível.</p></CardHeader><CardContent><DataTable columns={["Cliente", "Tipo", ...data.matrizClienteTipo.anos.map(String), "Diferença"]} rows={data.matrizClienteTipo.clientes.flatMap(clienteName => data.matrizClienteTipo.tipos.map(type => { const values = data.matrizClienteTipo.anos.map(year => data.matrizClienteTipo.valoresPorAno[String(year)]?.[clienteName]?.[type] ?? 0); return [clienteName, type, ...values.map(n), values.length > 1 ? n(values.at(-1)! - values[0]) : "—"]; }))} minWidth={900} /></CardContent></Card>
         </>
       );
     }
@@ -371,6 +374,7 @@ export default function BIWorkspace({
           <label className="mb-4 block max-w-lg text-xs text-muted-foreground">Modelo para drill-down<select value={plateType?.tipoPlaca ?? ""} onChange={event => setSelectedType(event.target.value)} className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm">{data.analiseTipos.map(item => <option key={item.tipoPlaca}>{item.tipoPlaca}</option>)}</select></label>
           {plateType && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Total" value={n(plateType.total)} /><Metric label="Clientes" value={n(plateType.clientes)} hint={`Média: ${n(plateType.mediaPorCliente)}`} /><Metric label="Participação" value={pct(plateType.participacao)} hint={`Categoria ${plateType.categoria}`} /><Metric label="Ranking" value={`#${plateType.ranking}`} hint={`Variação histórica: ${pct(plateType.crescimentoPercentual)}`} /></div>}
           <Card className="mt-4"><CardHeader><CardTitle>Ranking e comparação de tipos</CardTitle></CardHeader><CardContent><DataTable columns={["#", "Tipo", "Categoria", "Total", "Clientes", "Média/cliente", "Maior cliente", "Menor cliente", "Participação", "Evolução"]} rows={data.analiseTipos.map(item => [item.ranking, item.tipoPlaca, item.categoria, n(item.total), item.clientes, n(item.mediaPorCliente), item.maiorCliente ? `${item.maiorCliente.nome}: ${n(item.maiorCliente.quantidade)}` : "—", item.menorCliente ? `${item.menorCliente.nome}: ${n(item.menorCliente.quantidade)}` : "—", pct(item.participacao), pct(item.crescimentoPercentual)])} minWidth={1180} /></CardContent></Card>
+          <Card className="mt-4"><CardHeader><CardTitle>Evolução anual por tipo</CardTitle></CardHeader><CardContent><DataTable columns={["Tipo", ...years.map(String), "Diferença"]} rows={data.analiseTipos.map(item => { const values = years.map(year => item.evolucaoAnual.find(point => point.ano === year)?.quantidade ?? 0); return [item.tipoPlaca, ...values.map(n), values.length > 1 ? n(values.at(-1)! - values[0]) : "—"]; })} minWidth={760} /></CardContent></Card>
           {plateType && <div className="mt-4"><ChartCard title={`Evolução · ${plateType.tipoPlaca}`}><ResponsiveContainer width="100%" height="100%"><LineChart data={plateType.evolucaoMensal}><CartesianGrid strokeDasharray="3 3" opacity={0.25} /><XAxis dataKey="periodo" /><YAxis /><Tooltip /><Line type="monotone" dataKey="quantidade" stroke="#14b8a6" strokeWidth={3} /></LineChart></ResponsiveContainer></ChartCard></div>}
         </>
       );
