@@ -163,7 +163,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
-            '\\"': "&quot;",
+            '"': "&quot;",
             "'": "&#39;",
           })[char] ?? char
       );

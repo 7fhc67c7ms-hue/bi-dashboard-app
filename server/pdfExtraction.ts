@@ -28,8 +28,14 @@ export function normalizarRegistrosExtraidos(parsed: unknown): ExtractionQuality
     const ano = rawAno >= 2000 && rawAno <= 2100 ? rawAno : undefined;
     const romaneio = String(readField(item, ["romaneio", "pedido", "ordem"]) ?? "").trim() || undefined;
     if (!MESES_VALIDOS.includes(mes) || !cliente || !tipoPlaca || quantidade <= 0) { linhasRejeitadas++; continue; }
-    if (romaneio && romaneios.has(romaneio)) { duplicadosEvitados++; continue; }
-    if (romaneio) romaneios.add(romaneio);
+    // Um romaneio pode conter várias linhas (cliente/modelo). A chave inclui
+    // os campos da linha para remover apenas duplicatas reais, sem perder o
+    // mix de placas do mesmo pedido.
+    const linhaKey = romaneio
+      ? [romaneio, cliente, tipoPlaca, mes, ano ?? ""].join("|").toUpperCase()
+      : "";
+    if (linhaKey && romaneios.has(linhaKey)) { duplicadosEvitados++; continue; }
+    if (linhaKey) romaneios.add(linhaKey);
     dados.push(ProductionDataSchema.parse({ romaneio, cliente, tipoPlaca, quantidade, mes, ano }));
   }
   return { dados, linhasRejeitadas, duplicadosEvitados };

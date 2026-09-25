@@ -233,7 +233,9 @@ export const appRouter = router({
           ctx.user.id,
           fileHash
         );
-        if (existing) {
+        // Uploads concluídos ou ainda em processamento são idempotentes.
+        // Uma falha anterior deve poder ser reprocessada sem alterar o PDF.
+        if (existing && existing.status !== "failed") {
           return {
             success: true,
             duplicate: true,

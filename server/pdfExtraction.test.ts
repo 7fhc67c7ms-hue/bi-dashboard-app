@@ -46,6 +46,15 @@ describe("PDF Extraction Functions", () => {
       expect(result.linhasRejeitadas).toBe(1);
     });
 
+    it("deve manter tipos diferentes no mesmo romaneio", () => {
+      const result = normalizarRegistrosExtraidos([
+        { romaneio: "1", cliente: "A", tipoPlaca: "RET 8X20", quantidade: 2, mes: "abril" },
+        { romaneio: "1", cliente: "A", tipoPlaca: "OVAL 8X10", quantidade: 3, mes: "abril" },
+      ]);
+      expect(result.dados).toHaveLength(2);
+      expect(result.duplicadosEvitados).toBe(0);
+    });
+
     it("deve falhar quando a resposta não é um array", () => {
       expect(() => normalizarRegistrosExtraidos({ cliente: "A" })).toThrow("não é um array");
     });
