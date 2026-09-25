@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import html2canvas from "html2canvas";
 import type {
   ClientAnalysis,
   ClientTypeMatrix,
@@ -125,6 +126,50 @@ function safeFileName(value: string) {
 const formatNumber = (value: number) => value.toLocaleString("pt-BR");
 const formatPercent = (value: number | null) =>
   value === null ? "—" : `${value.toLocaleString("pt-BR")}%`;
+
+/** Exporta a própria análise renderizada, preservando a aparência da aba ativa. */
+export async function downloadRenderedAnalysisPdf({
+  element,
+  fileName = "relatorio-producao-visual",
+}: {
+  element: HTMLElement;
+  fileName?: string;
+}) {
+  await document.fonts?.ready;
+  const canvas = await html2canvas(element, {
+    backgroundColor: getComputedStyle(element).backgroundColor || "#ffffff",
+    scale: Math.min(2, window.devicePixelRatio || 1),
+    useCORS: true,
+    logging: false,
+    width: element.scrollWidth,
+    height: element.scrollHeight,
+    windowWidth: element.scrollWidth,
+    windowHeight: element.scrollHeight,
+    scrollX: 0,
+    scrollY: -window.scrollY,
+  });
+  const pageWidth = 297;
+  const pageHeight = 210;
+  const pageHeightPx = Math.max(1, Math.floor((canvas.width * pageHeight) / pageWidth));
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  let page = 0;
+  for (let sourceY = 0; sourceY < canvas.height; sourceY += pageHeightPx) {
+    if (page > 0) doc.addPage();
+    const sliceHeight = Math.min(pageHeightPx, canvas.height - sourceY);
+    const slice = document.createElement("canvas");
+    slice.width = canvas.width;
+    slice.height = sliceHeight;
+    slice.getContext("2d")?.drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+    const renderedHeight = (sliceHeight * pageWidth) / canvas.width;
+    doc.addImage(slice.toDataURL("image/png"), "PNG", 0, 0, pageWidth, renderedHeight, undefined, "FAST");
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text("BI Produção · Fotoporcelana", 8, pageHeight - 5);
+    doc.text(`Página ${page + 1}`, pageWidth - 8, pageHeight - 5, { align: "right" });
+    page += 1;
+  }
+  doc.save(`${safeFileName(fileName)}-${new Date().toISOString().slice(0, 10)}.pdf`);
+}
 
 /** Exportação tabular genérica preservada para os botões legados. */
 export function downloadAnalysisPdf({

@@ -27,7 +27,7 @@ import ChartsSection from "./ChartsSection";
 import ProductionAnalysisTabs from "./ProductionAnalysisTabs";
 import ExecutiveAnalyticsTabs from "./ExecutiveAnalyticsTabs";
 import ClientFilterSelector from "./ClientFilterSelector";
-import { downloadProductionAnalysisPdf } from "@/lib/analysisPdf";
+import { downloadRenderedAnalysisPdf } from "@/lib/analysisPdf";
 import { describeClientFilter } from "@/lib/clientFilterLabel";
 import BIWorkspace from "./BIWorkspace";
 
@@ -218,16 +218,24 @@ export default function DashboardContent({ user }: DashboardContentProps) {
     URL.revokeObjectURL(url);
   };
 
-  const exportPdf = () => {
+  const exportPdf = async () => {
     if (!analyticsData) return;
-    downloadProductionAnalysisPdf({
-      subtitle: `Gerado em ${new Date().toLocaleString("pt-BR")} · ${selectedMonths.length ? selectedMonths.join(", ") : "Todos os meses"}`,
-      filterDescription,
-      fileName: "relatorio-producao-completo",
-      data: analyticsData,
-      options: reportOptions,
-    });
-    toast.success("PDF gerado com sucesso");
+    const element = document.getElementById("bi-workspace");
+    if (!element) {
+      toast.error("Não foi possível localizar a análise visível para exportação.");
+      return;
+    }
+    try {
+      toast.info("Preparando PDF visual da análise atual…");
+      await downloadRenderedAnalysisPdf({
+        element,
+        fileName: `relatorio-${analysisMode.toLowerCase()}`,
+      });
+      toast.success("PDF visual gerado com sucesso");
+    } catch (error) {
+      console.error("Falha ao capturar análise para PDF", error);
+      toast.error("Não foi possível gerar o PDF visual. Tente novamente.");
+    }
   };
 
   const exportExcel = () => {
@@ -538,6 +546,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
               onExportPdf={exportPdf}
               onExportCsv={exportCsv}
               onExportExcel={exportExcel}
+              filterDescription={filterDescription}
               reportOptions={reportOptions}
               onReportOptionsChange={setReportOptions}
               analysisMode={analysisMode}

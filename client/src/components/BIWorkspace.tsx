@@ -197,6 +197,7 @@ interface BIWorkspaceProps {
   onExportPdf: () => void;
   onExportCsv: () => void;
   onExportExcel: () => void;
+  filterDescription: string;
   reportOptions: {
     incluirGraficos: boolean;
     incluirTabelas: boolean;
@@ -217,6 +218,7 @@ export default function BIWorkspace({
   onExportPdf,
   onExportCsv,
   onExportExcel,
+  filterDescription,
   reportOptions,
   onReportOptionsChange,
   analysisMode,
@@ -477,6 +479,9 @@ export default function BIWorkspace({
             </button>
           ))}
         </nav>
+      </div>
+      <div className="mb-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-muted-foreground">
+        <span className="font-semibold text-foreground">Filtros ativos:</span> {filterDescription}
       </div>
       <div id={section} className="scroll-mt-5">{content}</div>
     </section>
