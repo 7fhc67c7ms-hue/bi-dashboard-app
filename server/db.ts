@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertProductionData,
@@ -14,17 +14,46 @@ import {
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
+let _schemaReady: Promise<void> | null = null;
+
+async function ensureProductionUploadColumns(db: ReturnType<typeof drizzle>) {
+  try {
+    const [rows] = await db.execute(sql`
+      SELECT COLUMN_NAME AS columnName
+      FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'production_uploads'
+        AND COLUMN_NAME IN ('rowsRejected', 'duplicatesAvoided')
+    `);
+    const columns = new Set(
+      (rows as unknown as Array<{ columnName?: string }>).map(row => row.columnName)
+    );
+    if (!columns.has("rowsRejected")) {
+      await db.execute(sql`ALTER TABLE production_uploads ADD COLUMN rowsRejected INT NOT NULL DEFAULT 0`);
+    }
+    if (!columns.has("duplicatesAvoided")) {
+      await db.execute(sql`ALTER TABLE production_uploads ADD COLUMN duplicatesAvoided INT NOT NULL DEFAULT 0`);
+    }
+  } catch (error) {
+    // A deploy with an older schema must not crash the whole server. The
+    // original error remains visible to the caller and can be repaired by the
+    // next retry or by applying the Drizzle migration manually.
+    console.warn("[Database] Could not reconcile production_uploads schema:", error);
+  }
+}
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
       _db = drizzle(process.env.DATABASE_URL);
+      _schemaReady = ensureProductionUploadColumns(_db);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
     }
   }
+  if (_db && _schemaReady) await _schemaReady;
   return _db;
 }
 

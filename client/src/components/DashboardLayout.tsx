@@ -123,8 +123,21 @@ function DashboardLayoutContent({
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
-  const activeMenuItem = menuItems.find(item => item.path === location);
+  const currentTarget = location.split("#")[1] ?? "dashboard";
+  const activeMenuItem = menuItems.find(item => item.targetId === currentTarget);
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    const target = menuItems.some(item => item.targetId === currentTarget)
+      ? currentTarget
+      : "dashboard";
+    window.dispatchEvent(new CustomEvent("bi:navigate", { detail: target }));
+    window.setTimeout(() => {
+      document
+        .getElementById(target === "dashboard" ? "bi-workspace" : target)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  }, [currentTarget]);
 
   useEffect(() => {
     if (isCollapsed) {
@@ -191,18 +204,16 @@ function DashboardLayoutContent({
           <SidebarContent className="gap-0">
             <SidebarMenu className="px-2 py-1">
               {menuItems.map(item => {
-                const isActive = location === "/dashboard" && item.path === "/dashboard";
+                const isActive = currentTarget === item.targetId;
                 return (
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
                       isActive={isActive}
                       onClick={() => {
-                        if (item.targetId === "dados" && !document.getElementById(item.targetId)) document.getElementById("toggle-data-manager")?.click();
-                        if (["dashboard", "producao", "clientes", "tipos", "comparacoes", "evolucao", "estatisticas", "rankings", "historico", "relatorios", "exportacao"].includes(item.targetId ?? "")) {
-                          window.dispatchEvent(new CustomEvent("bi:navigate", { detail: item.targetId }));
+                        if (item.targetId === "dados" && !document.getElementById(item.targetId)) {
+                          document.getElementById("toggle-data-manager")?.click();
                         }
-                        window.setTimeout(() => document.getElementById(item.targetId === "dashboard" ? "bi-workspace" : item.targetId ?? "")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
-                        if (item.path === "/dashboard") setLocation("/dashboard");
+                        setLocation(`/dashboard#${item.targetId}`);
                       }}
                       tooltip={item.label}
                       className={`h-10 transition-all font-normal`}

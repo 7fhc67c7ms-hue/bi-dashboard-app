@@ -104,7 +104,7 @@ export default function PDFUploader({ onSuccess }: PDFUploaderProps) {
 
         {uploadMutation.isPending && <div className="flex items-center gap-2 text-sm text-primary"><Loader2 className="h-4 w-4 animate-spin" />A IA está a extrair e validar os registros.</div>}
         {uploadMutation.isSuccess && <div className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle className="h-4 w-4" />Importação concluída.</div>}
-        {uploadMutation.isError && <div className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="h-4 w-4" />A importação falhou. Verifique o PDF e tente novamente.</div>}
+        {uploadMutation.isError && <div className="flex items-start gap-2 text-sm text-destructive"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>A importação falhou.</strong> {uploadMutation.error?.message || "Verifique o PDF e tente novamente."}</span></div>}
       </CardContent>
     </Card>
   );
