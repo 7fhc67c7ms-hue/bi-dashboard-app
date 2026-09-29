@@ -63,3 +63,19 @@ export type InsertProductionUpload = typeof productionUploads.$inferInsert;
 
 export type ProductionData = typeof productionData.$inferSelect;
 export type InsertProductionData = typeof productionData.$inferInsert;
+
+/** Movimentos independentes do estoque físico, sem alterar a produção importada. */
+export const stockMovements = mysqlTable("stock_movements", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  tipoPlaca: varchar("tipoPlaca", { length: 255 }).notNull(),
+  movimento: mysqlEnum("movimento", ["entrada", "saida"]).notNull(),
+  quantidade: int("quantidade").notNull(),
+  observacao: text("observacao"),
+  ocorridoEm: timestamp("ocorridoEm").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type StockMovement = typeof stockMovements.$inferSelect;
+export type InsertStockMovement = typeof stockMovements.$inferInsert;

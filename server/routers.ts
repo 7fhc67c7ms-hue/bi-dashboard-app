@@ -9,6 +9,8 @@ import { TRPCError } from "@trpc/server";
 import { filterProductionData } from "./filters";
 import { z } from "zod";
 import * as db from "./db";
+import { analisarEstoque } from "./stock";
+import { analisarProducaoCliente } from "./clientAnalysis";
 import {
   agruparPorMes,
   agruparPorMesOrdenado,
@@ -61,6 +63,13 @@ const analyticsInput = z.object({
   categoria: z.enum(["TODOS", "OBRAS", "COMUNS"]).default("TODOS"),
   periodoA: periodSelectionInput.optional(),
   periodoB: periodSelectionInput.optional(),
+});
+const stockMovementInput = z.object({
+  tipoPlaca: z.string().trim().min(1).max(255),
+  movimento: z.enum(["entrada", "saida"]),
+  quantidade: z.number().int().positive(),
+  observacao: z.string().trim().max(1000).optional().nullable(),
+  ocorridoEm: z.string().datetime().optional(),
 });
 
 function decodePdf(fileBase64: string) {
@@ -210,6 +219,48 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         await db.deleteProductionDataByUpload(input.id, ctx.user.id);
         await db.deleteProductionUpload(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    getStockAnalysis: protectedProcedure
+      .input(z.object({ coberturaMeses: z.number().int().min(1).max(24).default(1) }))
+      .query(async ({ ctx, input }) => {
+        const [producao, movimentos] = await Promise.all([
+          db.getProductionDataByUser(ctx.user.id),
+          db.getStockMovementsByUser(ctx.user.id),
+        ]);
+        return analisarEstoque(producao, movimentos, input.coberturaMeses);
+      }),
+
+    getClientProductionAnalysis: protectedProcedure
+      .input(z.object({ cliente: z.string().trim().min(1).max(255) }))
+      .query(async ({ ctx, input }) => {
+        const producao = await db.getProductionDataByUser(ctx.user.id);
+        return analisarProducaoCliente(producao, input.cliente);
+      }),
+
+    listStockMovements: protectedProcedure.query(({ ctx }) =>
+      db.getStockMovementsByUser(ctx.user.id)
+    ),
+
+    createStockMovement: protectedProcedure
+      .input(stockMovementInput)
+      .mutation(async ({ ctx, input }) => {
+        const id = await db.insertStockMovement({
+          userId: ctx.user.id,
+          tipoPlaca: input.tipoPlaca,
+          movimento: input.movimento,
+          quantidade: input.quantidade,
+          observacao: input.observacao ?? null,
+          ocorridoEm: input.ocorridoEm ? new Date(input.ocorridoEm) : new Date(),
+        });
+        return { success: true, id };
+      }),
+
+    deleteStockMovement: protectedProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteStockMovement(input.id, ctx.user.id);
         return { success: true };
       }),
 

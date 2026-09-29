@@ -30,6 +30,8 @@ import ClientFilterSelector from "./ClientFilterSelector";
 import { downloadRenderedAnalysisPdf } from "@/lib/analysisPdf";
 import { describeClientFilter } from "@/lib/clientFilterLabel";
 import BIWorkspace from "./BIWorkspace";
+import StockManagement from "./StockManagement";
+import ClientProductionAnalysis from "./ClientProductionAnalysis";
 
 interface DashboardContentProps {
   user: User | null;
@@ -61,6 +63,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
     incluirDetalhesClientes: true,
     incluirComparacao: true,
   });
+  const [activeModule, setActiveModule] = useState<"PRODUCAO" | "ESTOQUE" | "CLIENTE">("PRODUCAO");
 
   const queryInput = useMemo(
     () => ({
@@ -458,6 +461,12 @@ export default function DashboardContent({ user }: DashboardContentProps) {
           </Card>
         </section>
 
+        <div className="mb-8 flex flex-wrap gap-2 rounded-xl border border-border/70 bg-card p-2 shadow-sm" aria-label="Módulos do sistema">
+          <Button variant={activeModule === "PRODUCAO" ? "default" : "ghost"} onClick={() => setActiveModule("PRODUCAO")}>Controle principal de produção</Button>
+          <Button variant={activeModule === "ESTOQUE" ? "default" : "ghost"} onClick={() => setActiveModule("ESTOQUE")}>Controle de estoque</Button>
+          <Button variant={activeModule === "CLIENTE" ? "default" : "ghost"} onClick={() => setActiveModule("CLIENTE")}>Análise por cliente</Button>
+        </div>
+
         {analyticsQuery.isLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -482,6 +491,11 @@ export default function DashboardContent({ user }: DashboardContentProps) {
             </CardContent>
           </Card>
         ) : analyticsData ? (
+          activeModule === "ESTOQUE" ? (
+            <StockManagement tiposPlaca={analyticsData.tiposPlaca} />
+          ) : activeModule === "CLIENTE" ? (
+            <ClientProductionAnalysis clientes={analyticsData.clientes} />
+          ) : (
           <div className="space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -624,6 +638,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
               )}
             </Card>
           </div>
+          )
         ) : (
           <Card>
             <CardContent className="p-10 text-center">

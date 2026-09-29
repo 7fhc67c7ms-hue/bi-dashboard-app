@@ -7,6 +7,8 @@ import {
   User,
   productionData,
   productionUploads,
+  stockMovements,
+  InsertStockMovement,
   users,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
@@ -185,4 +187,26 @@ export async function insertManyProductionData(data: InsertProductionData[]) {
   await db.transaction(async (tx) => {
     await tx.insert(productionData).values(data);
   });
+}
+
+export async function getStockMovementsByUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(stockMovements)
+    .where(eq(stockMovements.userId, userId))
+    .orderBy(desc(stockMovements.ocorridoEm), desc(stockMovements.id));
+}
+
+export async function insertStockMovement(data: InsertStockMovement) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(stockMovements).values(data);
+  return Number((result as any)[0]?.insertId ?? 0);
+}
+
+export async function deleteStockMovement(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.delete(stockMovements)
+    .where(and(eq(stockMovements.id, id), eq(stockMovements.userId, userId)));
 }
