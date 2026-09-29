@@ -39,7 +39,7 @@ function createWindow() {
     }
   });
 
-  win.loadURL(DASHBOARD_URL);
+  win.loadURL(`${DASHBOARD_URL}?desktopVersion=${encodeURIComponent(app.getVersion())}`);
 }
 
 app.whenReady().then(() => {
@@ -55,7 +55,7 @@ app.whenReady().then(() => {
     callback(permission === 'notifications');
   });
 
-  createWindow();
+  session.defaultSession.clearCache().finally(createWindow);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
