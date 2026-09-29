@@ -27,7 +27,10 @@ import ChartsSection from "./ChartsSection";
 import ProductionAnalysisTabs from "./ProductionAnalysisTabs";
 import ExecutiveAnalyticsTabs from "./ExecutiveAnalyticsTabs";
 import ClientFilterSelector from "./ClientFilterSelector";
-import { downloadRenderedAnalysisPdf } from "@/lib/analysisPdf";
+import {
+  downloadProductionAnalysisPdf,
+  downloadRenderedAnalysisPdf,
+} from "@/lib/analysisPdf";
 import { describeClientFilter } from "@/lib/clientFilterLabel";
 import BIWorkspace from "./BIWorkspace";
 import StockManagement from "./StockManagement";
@@ -237,7 +240,21 @@ export default function DashboardContent({ user }: DashboardContentProps) {
       toast.success("PDF visual gerado com sucesso");
     } catch (error) {
       console.error("Falha ao capturar análise para PDF", error);
-      toast.error("Não foi possível gerar o PDF visual. Tente novamente.");
+      try {
+        toast.info("A captura visual não está disponível neste navegador. Gerando PDF profissional…");
+        downloadProductionAnalysisPdf({
+          title: "RELATÓRIO DE PRODUÇÃO",
+          subtitle: "Análise executiva e operacional",
+          filterDescription,
+          fileName: `relatorio-${analysisMode.toLowerCase()}`,
+          data: analyticsData,
+          options: reportOptions,
+        });
+        toast.success("PDF profissional gerado com sucesso");
+      } catch (fallbackError) {
+        console.error("Falha também no PDF profissional", fallbackError);
+        toast.error("Não foi possível gerar o PDF. Verifique os dados e tente novamente.");
+      }
     }
   };
 
