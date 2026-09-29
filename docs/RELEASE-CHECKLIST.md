@@ -22,6 +22,15 @@ Este checklist evita gerar um instalador apontando para uma publicação antiga.
 - [ ] Verificar que o instalador mantém o mesmo `appId` (`com.bidashapp.fotoporcelana`) para permitir instalação por cima de versões anteriores.
 - [ ] Testar o instalador e registrar SHA-256 dos arquivos.
 
+Com a URL definitiva confirmada, a sequência reproduzível é:
+
+```bash
+node desktop/update-dashboard-url.cjs https://URL-PUBLICA-DEFINITIVA
+pnpm version patch --no-git-tag-version
+pnpm build
+CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --win nsis portable --config.forceCodeSigning=false
+```
+
 ## Checkpoints obrigatórios
 
 Cada etapa deve ser salva com um commit descritivo no GitHub antes de iniciar a próxima. Nunca gerar o instalador final enquanto a URL pública ainda for provisória.
