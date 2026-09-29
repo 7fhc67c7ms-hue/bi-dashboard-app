@@ -130,13 +130,15 @@
           "target": "nsis",
           "arch": [
             "x64"
-          ]
+          ],
+          "artifactName": "BI-Producao-Fotoporcelana-${version}-${arch}-Instalador.${ext}"
         },
         {
           "target": "portable",
           "arch": [
             "x64"
-          ]
+          ],
+          "artifactName": "BI-Producao-Fotoporcelana-${version}-${arch}-Portatil.${ext}"
         }
       ]
     },
