@@ -118,7 +118,7 @@ function DashboardLayoutContent({
   setSidebarWidth,
 }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
@@ -213,7 +213,10 @@ function DashboardLayoutContent({
                         if (item.targetId === "dados" && !document.getElementById(item.targetId)) {
                           document.getElementById("toggle-data-manager")?.click();
                         }
-                        setLocation(`/dashboard#${item.targetId}`);
+                        const nextLocation = `/dashboard#${item.targetId}`;
+                        window.history.pushState({}, "", nextLocation);
+                        window.dispatchEvent(new PopStateEvent("popstate"));
+                        window.dispatchEvent(new CustomEvent("bi:navigate", { detail: item.targetId }));
                       }}
                       tooltip={item.label}
                       className={`h-10 transition-all font-normal`}

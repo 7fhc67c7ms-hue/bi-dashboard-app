@@ -249,8 +249,21 @@ export default function BIWorkspace({
         );
       }
     };
+    const navigateFromUrl = () => {
+      const destination = window.location.hash.replace(/^#/, "") || "dashboard";
+      if (NAV_ITEMS.some(([id]) => id === destination)) {
+        navigate(new CustomEvent<string>("bi:navigate", { detail: destination }));
+      }
+    };
     window.addEventListener("bi:navigate", navigate);
-    return () => window.removeEventListener("bi:navigate", navigate);
+    window.addEventListener("hashchange", navigateFromUrl);
+    window.addEventListener("popstate", navigateFromUrl);
+    navigateFromUrl();
+    return () => {
+      window.removeEventListener("bi:navigate", navigate);
+      window.removeEventListener("hashchange", navigateFromUrl);
+      window.removeEventListener("popstate", navigateFromUrl);
+    };
   }, []);
 
   const years = Array.from(new Set(data.periodosDisponiveis.map(item => item.ano))).sort((a, b) => a - b);
