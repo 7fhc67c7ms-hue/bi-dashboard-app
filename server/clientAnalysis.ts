@@ -1,6 +1,7 @@
 import type { ProductionData } from "../drizzle/schema";
 
 const MONTH_ORDER = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+const monthIndex = (month: string) => MONTH_ORDER.indexOf(month.toUpperCase());
 
 export interface ClientProductionAnalysis {
   cliente: string;
@@ -33,9 +34,9 @@ export function analisarProducaoCliente(dados: ProductionData[], cliente: string
       .sort((a, b) => b.quantidade - a.quantidade || a.tipoPlaca.localeCompare(b.tipoPlaca)),
     meses: Array.from(mesesMap.values())
       .map(item => ({ ...item, romaneios: item.romaneios.size }))
-      .sort((a, b) => a.ano - b.ano || MONTH_ORDER.indexOf(a.mes.toUpperCase()) - MONTH_ORDER.indexOf(b.mes.toUpperCase())),
+      .sort((a, b) => a.ano - b.ano || monthIndex(a.mes) - monthIndex(b.mes)),
     romaneios: registros
       .map(item => ({ romaneio: item.romaneio ?? "Sem romaneio", ano: item.ano, mes: item.mes, tipoPlaca: item.tipoPlaca, quantidade: item.quantidade }))
-      .sort((a, b) => b.ano - a.ano || b.mes.localeCompare(a.mes) || a.tipoPlaca.localeCompare(b.tipoPlaca)),
+      .sort((a, b) => b.ano - a.ano || monthIndex(b.mes) - monthIndex(a.mes) || a.tipoPlaca.localeCompare(b.tipoPlaca)),
   };
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, PackageCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -13,6 +13,9 @@ export default function StockManagement({ tiposPlaca }: { tiposPlaca: string[] }
   const [movimento, setMovimento] = useState<"entrada" | "saida">("entrada");
   const [quantidade, setQuantidade] = useState("");
   const [observacao, setObservacao] = useState("");
+  useEffect(() => {
+    if (!tipoPlaca && tiposPlaca[0]) setTipoPlaca(tiposPlaca[0]);
+  }, [tipoPlaca, tiposPlaca]);
   const analysisQuery = trpc.production.getStockAnalysis.useQuery({ coberturaMeses });
   const movementsQuery = trpc.production.listStockMovements.useQuery();
   const utils = trpc.useUtils();
