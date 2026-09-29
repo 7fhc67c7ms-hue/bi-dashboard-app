@@ -9,6 +9,7 @@
     "build": "vite build && esbuild server/_core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
     "desktop:build": "electron-builder --win nsis portable",
     "desktop:pack": "electron-builder --dir --win",
+    "desktop:set-url": "node desktop/update-dashboard-url.cjs",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc --noEmit",
     "format": "prettier --write .",

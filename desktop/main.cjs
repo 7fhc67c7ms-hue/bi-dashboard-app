@@ -1,7 +1,21 @@
 const { app, BrowserWindow, shell, session } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 
-const DASHBOARD_URL = 'https://bidashapp-qswyoliw.manus.space';
+function readDashboardUrl() {
+  const configPath = path.join(__dirname, 'dashboard-config.json');
+  try {
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    if (typeof config.dashboardUrl === 'string' && /^https:\/\//.test(config.dashboardUrl)) {
+      return config.dashboardUrl.replace(/\/$/, '');
+    }
+  } catch (error) {
+    console.warn('[Desktop] Could not read dashboard-config.json:', error.message);
+  }
+  return 'https://bidashapp-qswyoliw.manus.space';
+}
+
+const DASHBOARD_URL = readDashboardUrl();
 const DESKTOP_CLIENT_KEY = 'bi-producao-desktop-2026-v1';
 
 function createWindow() {
