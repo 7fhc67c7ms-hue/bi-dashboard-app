@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, session } = require('electron');
+const { app, BrowserWindow, shell, session, ipcMain, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -44,6 +44,27 @@ function createWindow() {
     }
     shell.openExternal(url);
     return { action: 'deny' };
+  });
+
+  ipcMain.handle('desktop:print-to-pdf', async event => {
+    if (event.sender !== win.webContents) return { ok: false };
+    const result = await dialog.showSaveDialog(win, {
+      title: 'Salvar relatório em PDF',
+      defaultPath: path.join(
+        app.getPath('downloads'),
+        `BI-Producao-${new Date().toISOString().slice(0, 10)}.pdf`,
+      ),
+      filters: [{ name: 'Arquivo PDF', extensions: ['pdf'] }],
+    });
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true };
+    const pdf = await win.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      margins: { marginType: 'default' },
+      preferCSSPageSize: true,
+    });
+    fs.writeFileSync(result.filePath, pdf);
+    return { ok: true, filePath: result.filePath };
   });
 
   win.webContents.on('will-navigate', (event, url) => {
