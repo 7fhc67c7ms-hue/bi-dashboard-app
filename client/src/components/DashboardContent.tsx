@@ -226,33 +226,30 @@ export default function DashboardContent({ user }: DashboardContentProps) {
 
   const exportPdf = async () => {
     if (!analyticsData) return;
-    const element = document.getElementById("bi-workspace");
-    if (!element) {
-      toast.error("Não foi possível localizar a análise visível para exportação.");
-      return;
-    }
     try {
-      toast.info("Preparando PDF visual da análise atual…");
-      await downloadRenderedAnalysisPdf({
-        element,
+      toast.info("Preparando PDF profissional da análise atual…");
+      downloadProductionAnalysisPdf({
+        title: "RELATÓRIO DE PRODUÇÃO",
+        subtitle: "Análise executiva e operacional",
+        filterDescription,
         fileName: `relatorio-${analysisMode.toLowerCase()}`,
+        data: analyticsData,
+        options: reportOptions,
       });
-      toast.success("PDF visual gerado com sucesso");
+      toast.success("PDF gerado com sucesso");
     } catch (error) {
-      console.error("Falha ao capturar análise para PDF", error);
+      console.error("Falha ao gerar PDF profissional", error);
       try {
-        toast.info("A captura visual não está disponível neste navegador. Gerando PDF profissional…");
-        downloadProductionAnalysisPdf({
-          title: "RELATÓRIO DE PRODUÇÃO",
-          subtitle: "Análise executiva e operacional",
-          filterDescription,
+        const element = document.getElementById("bi-workspace");
+        if (!element) throw new Error("Análise visível não encontrada");
+        toast.info("Gerando alternativa visual do PDF…");
+        await downloadRenderedAnalysisPdf({
+          element,
           fileName: `relatorio-${analysisMode.toLowerCase()}`,
-          data: analyticsData,
-          options: reportOptions,
         });
-        toast.success("PDF profissional gerado com sucesso");
+        toast.success("PDF visual gerado com sucesso");
       } catch (fallbackError) {
-        console.error("Falha também no PDF profissional", fallbackError);
+        console.error("Falha também na alternativa visual", fallbackError);
         toast.error("Não foi possível gerar o PDF. Verifique os dados e tente novamente.");
       }
     }

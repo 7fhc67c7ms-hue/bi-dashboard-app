@@ -118,7 +118,7 @@ function DashboardLayoutContent({
   setSidebarWidth,
 }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
@@ -214,8 +214,7 @@ function DashboardLayoutContent({
                           document.getElementById("toggle-data-manager")?.click();
                         }
                         const nextLocation = `/dashboard#${item.targetId}`;
-                        window.history.pushState({}, "", nextLocation);
-                        window.dispatchEvent(new PopStateEvent("popstate"));
+                        setLocation(nextLocation);
                         window.dispatchEvent(new CustomEvent("bi:navigate", { detail: item.targetId }));
                       }}
                       tooltip={item.label}
