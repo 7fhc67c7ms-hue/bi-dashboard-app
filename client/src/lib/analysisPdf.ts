@@ -123,9 +123,28 @@ function safeFileName(value: string) {
     .toLowerCase();
 }
 
-const formatNumber = (value: number) => value.toLocaleString("pt-BR");
-const formatPercent = (value: number | null) =>
-  value === null ? "—" : `${value.toLocaleString("pt-BR")}%`;
+const finiteNumber = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : 0;
+const safeText = (value: unknown, fallback = "—") => {
+  const text = String(value ?? "").trim();
+  return text || fallback;
+};
+const formatNumber = (value: unknown) => finiteNumber(value).toLocaleString("pt-BR");
+const formatPercent = (value: unknown) =>
+  value === null || value === undefined ? "—" : `${finiteNumber(value).toLocaleString("pt-BR")}%`;
+
+function savePdfDocument(doc: jsPDF, fileName: string) {
+  const blob = doc.output("blob");
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /** Exporta a própria análise renderizada, preservando a aparência da aba ativa. */
 export async function downloadRenderedAnalysisPdf({
@@ -229,7 +248,7 @@ export function downloadAnalysisPdf({
       ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 25) +
       12;
   });
-  doc.save(`${safeFileName(fileName)}-${new Date().toISOString().slice(0, 10)}.pdf`);
+  savePdfDocument(doc, `${safeFileName(fileName)}-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
 const defaultOptions: ReportOptions = {
@@ -534,5 +553,5 @@ export function downloadProductionAnalysisPdf({
     ]);
   }
 
-  doc.save(`${safeFileName(fileName)}-${new Date().toISOString().slice(0, 10)}.pdf`);
+  savePdfDocument(doc, `${safeFileName(fileName)}-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
