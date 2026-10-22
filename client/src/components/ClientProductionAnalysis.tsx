@@ -14,13 +14,13 @@ export default function ClientProductionAnalysis({ clientes }: { clientes: strin
   const query = trpc.production.getClientProductionAnalysis.useQuery({ cliente }, { enabled: Boolean(cliente) });
   const data = query.data;
   return (
-    <section className="space-y-5" aria-label="Análise detalhada por cliente">
+    <section data-print-block className="space-y-5" aria-label="Análise detalhada por cliente">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Módulo separado</p>
         <h2 className="mt-1 text-2xl font-semibold">Produção por cliente</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Selecione um cliente para consultar toda a descrição de produção ao longo dos meses disponíveis. Esta análise é calculada diretamente sobre a tabela principal de produção.</p>
       </div>
-      <Card><CardContent className="p-4"><label className="block max-w-xl text-xs font-medium text-muted-foreground">Cliente<select value={cliente} onChange={event => setCliente(event.target.value)} className="mt-1 h-11 w-full rounded-md border bg-background px-3 text-sm"><option value="">Selecione um cliente</option>{clientes.map(item => <option key={item}>{item}</option>)}</select></label></CardContent></Card>
+      <Card><CardContent className="p-4"><label data-print-ui className="block max-w-xl text-xs font-medium text-muted-foreground">Cliente<select value={cliente} onChange={event => setCliente(event.target.value)} className="mt-1 h-11 w-full rounded-md border bg-background px-3 text-sm"><option value="">Selecione um cliente</option>{clientes.map(item => <option key={item}>{item}</option>)}</select></label></CardContent></Card>
       {query.isLoading && <p className="py-10 text-center text-sm text-muted-foreground">Carregando análise...</p>}
       {data && <>
         <div className="grid gap-3 sm:grid-cols-3"><Card><CardContent className="p-4"><p className="text-xs uppercase text-muted-foreground">Produção total</p><p className="mt-2 text-2xl font-semibold">{number(data.total)}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-xs uppercase text-muted-foreground">Romaneios</p><p className="mt-2 text-2xl font-semibold">{data.totalRomaneios}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-xs uppercase text-muted-foreground">Tipos de placa</p><p className="mt-2 text-2xl font-semibold">{data.tipos.length}</p></CardContent></Card></div>

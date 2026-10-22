@@ -193,7 +193,7 @@ export default function StockManagement({
         <CardContent>
           <label className="block max-w-xs text-xs font-medium text-muted-foreground">
             Cobertura desejada
-            <select
+            <select data-print-ui
               value={coberturaMeses}
               onChange={event => setCoberturaMeses(Number(event.target.value))}
               className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -216,7 +216,7 @@ export default function StockManagement({
           <CardTitle>Registrar movimento</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={submit} className="grid gap-3 md:grid-cols-4">
+          <form data-print-ui onSubmit={submit} className="grid gap-3 md:grid-cols-4">
             <label className="text-xs text-muted-foreground">
               Tipo
               <select
@@ -387,7 +387,7 @@ export default function StockManagement({
                         {item.observacao ? ` · ${item.observacao}` : ""}
                       </p>
                     </div>
-                    <Button
+                    <Button data-print-ui
                       variant="ghost"
                       size="sm"
                       onClick={() => deleteMovement.mutate({ id: item.id })}

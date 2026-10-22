@@ -527,7 +527,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
                   {filterDescription}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div data-print-ui className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   onClick={exportPdf}
@@ -601,6 +601,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
                   Histórico de importações
                 </CardTitle>
                 <Button
+                  data-print-ui
                   variant="outline"
                   size="sm"
                   onClick={() => setShowUploads(value => !value)}
@@ -633,7 +634,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
                             </p>
                           </div>
                           <span
-                            className={`w-fit rounded-full px-2 py-1 text-xs ${upload.status === "completed" ? "bg-emerald-500/15 text-emerald-300" : upload.status === "failed" ? "bg-destructive/15 text-destructive" : "bg-amber-500/15 text-amber-300"}`}
+                            className={`w-fit rounded-full px-2 py-1 text-xs ${upload.status === "completed" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : upload.status === "failed" ? "bg-destructive/15 text-destructive" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}
                           >
                             {upload.status === "completed"
                               ? "Concluído"
