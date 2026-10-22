@@ -5,150 +5,138 @@ import { useEffect } from "react";
 import { Loader2, BarChart3, Upload, TrendingUp } from "lucide-react";
 import { getLoginUrl } from "@/const";
 
-/**
- * Landing page with login and feature overview
- */
+/** Landing page with login and feature overview. */
 export default function Home() {
-  const { user, loading, isAuthenticated } = useAuth();
+  const { loading, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    if (isAuthenticated && !loading) {
-      setLocation("/dashboard");
-    }
+    if (isAuthenticated && !loading) setLocation("/dashboard");
   }, [isAuthenticated, loading, setLocation]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      <div className="flex min-h-screen items-center justify-center bg-white">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      {/* Navigation */}
-      <nav className="border-b border-slate-700/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-white text-slate-900">
+      <nav className="border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-8 h-8 text-blue-500" />
-            <span className="text-xl font-bold text-white">BI Dashboard</span>
+            <BarChart3 className="h-8 w-8 text-blue-600" />
+            <span className="text-xl font-bold text-slate-900">
+              BI Dashboard
+            </span>
           </div>
           <Button
             onClick={() => (window.location.href = getLoginUrl())}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-blue-600 text-white hover:bg-blue-700"
           >
             Entrar
           </Button>
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="text-center mb-16">
-          <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <div className="mb-16 text-center">
+          <h1 className="mb-6 text-5xl font-bold text-slate-900 md:text-6xl">
             Dashboard de Produção
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+            <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               {" "}
               de Placas
             </span>
           </h1>
-          <p className="text-xl text-slate-400 mb-8 max-w-2xl mx-auto">
+          <p className="mx-auto mb-8 max-w-2xl text-xl text-slate-600">
             Análise profissional de dados de produção de fotoporcelanas com
             extração automática de PDFs e dashboards interativos.
           </p>
           <Button
             onClick={() => (window.location.href = getLoginUrl())}
             size="lg"
-            className="bg-blue-600 hover:bg-blue-700 text-white text-lg px-8"
+            className="bg-blue-600 px-8 text-lg text-white hover:bg-blue-700"
           >
             Começar Agora
           </Button>
         </div>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-20">
-          {/* Feature 1 */}
-          <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-8 hover:border-blue-500 transition-colors">
-            <div className="bg-blue-500/10 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-              <Upload className="w-6 h-6 text-blue-400" />
+        <div className="mt-20 grid grid-cols-1 gap-8 md:grid-cols-3">
+          <div className="rounded-lg border border-slate-200 bg-white p-8 shadow-sm transition-colors hover:border-blue-500">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-500/10">
+              <Upload className="h-6 w-6 text-blue-600" />
             </div>
-            <h3 className="text-lg font-semibold text-white mb-2">
+            <h3 className="mb-2 text-lg font-semibold text-slate-900">
               Upload de PDFs
             </h3>
-            <p className="text-slate-400">
+            <p className="text-slate-600">
               Faça upload de PDFs de produção e deixe a IA extrair os dados
               automaticamente.
             </p>
           </div>
-
-          {/* Feature 2 */}
-          <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-8 hover:border-purple-500 transition-colors">
-            <div className="bg-purple-500/10 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-              <BarChart3 className="w-6 h-6 text-purple-400" />
+          <div className="rounded-lg border border-slate-200 bg-white p-8 shadow-sm transition-colors hover:border-purple-500">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-purple-500/10">
+              <BarChart3 className="h-6 w-6 text-purple-600" />
             </div>
-            <h3 className="text-lg font-semibold text-white mb-2">
+            <h3 className="mb-2 text-lg font-semibold text-slate-900">
               Dashboards Interativos
             </h3>
-            <p className="text-slate-400">
+            <p className="text-slate-600">
               Visualize dados em tempo real com gráficos e tabelas interativas.
             </p>
           </div>
-
-          {/* Feature 3 */}
-          <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-8 hover:border-green-500 transition-colors">
-            <div className="bg-green-500/10 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-              <TrendingUp className="w-6 h-6 text-green-400" />
+          <div className="rounded-lg border border-slate-200 bg-white p-8 shadow-sm transition-colors hover:border-green-500">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-green-500/10">
+              <TrendingUp className="h-6 w-6 text-green-600" />
             </div>
-            <h3 className="text-lg font-semibold text-white mb-2">
+            <h3 className="mb-2 text-lg font-semibold text-slate-900">
               Análises Avançadas
             </h3>
-            <p className="text-slate-400">
+            <p className="text-slate-600">
               KPIs, rankings de clientes, comparações mensais e muito mais.
             </p>
           </div>
         </div>
 
-        {/* Stats Section */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-20">
+        <div className="mt-20 grid grid-cols-1 gap-8 md:grid-cols-3">
           <div className="text-center">
-            <p className="text-4xl font-bold text-blue-400 mb-2">100%</p>
-            <p className="text-slate-400">Extração Automática</p>
+            <p className="mb-2 text-4xl font-bold text-blue-600">100%</p>
+            <p className="text-slate-600">Extração Automática</p>
           </div>
           <div className="text-center">
-            <p className="text-4xl font-bold text-purple-400 mb-2">Real-time</p>
-            <p className="text-slate-400">Análises em Tempo Real</p>
+            <p className="mb-2 text-4xl font-bold text-purple-600">Real-time</p>
+            <p className="text-slate-600">Análises em Tempo Real</p>
           </div>
           <div className="text-center">
-            <p className="text-4xl font-bold text-green-400 mb-2">9+</p>
-            <p className="text-slate-400">Painéis de Análise</p>
+            <p className="mb-2 text-4xl font-bold text-green-600">9+</p>
+            <p className="text-slate-600">Painéis de Análise</p>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="border-t border-slate-700/50 mt-20 py-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold text-white mb-4">
+      <section className="mt-20 border-t border-slate-200 py-16">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <h2 className="mb-4 text-3xl font-bold text-slate-900">
             Pronto para começar?
           </h2>
-          <p className="text-slate-400 mb-8">
-            Acesse o dashboard e comece a analisar seus dados de produção agora mesmo.
+          <p className="mb-8 text-slate-600">
+            Acesse o dashboard e comece a analisar seus dados de produção agora
+            mesmo.
           </p>
           <Button
             onClick={() => (window.location.href = getLoginUrl())}
             size="lg"
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-blue-600 text-white hover:bg-blue-700"
           >
             Acessar Dashboard
           </Button>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-700/50 py-8 mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-slate-500 text-sm">
+      <footer className="mt-20 border-t border-slate-200 py-8">
+        <div className="mx-auto max-w-7xl px-4 text-center text-sm text-slate-500 sm:px-6 lg:px-8">
           <p>&copy; 2026 BI Dashboard. Todos os direitos reservados.</p>
         </div>
       </footer>

@@ -69,7 +69,7 @@ export const stockMovements = mysqlTable("stock_movements", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull().references(() => users.id),
   tipoPlaca: varchar("tipoPlaca", { length: 255 }).notNull(),
-  movimento: mysqlEnum("movimento", ["entrada", "saida"]).notNull(),
+  movimento: mysqlEnum("movimento", ["entrada", "saida", "descarte", "devolucao"]).notNull(),
   quantidade: int("quantidade").notNull(),
   observacao: text("observacao"),
   ocorridoEm: timestamp("ocorridoEm").defaultNow().notNull(),
@@ -79,3 +79,4 @@ export const stockMovements = mysqlTable("stock_movements", {
 
 export type StockMovement = typeof stockMovements.$inferSelect;
 export type InsertStockMovement = typeof stockMovements.$inferInsert;
+export type StockMovementKind = "entrada" | "saida" | "descarte" | "devolucao";

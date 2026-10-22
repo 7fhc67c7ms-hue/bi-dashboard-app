@@ -25,6 +25,7 @@ import { BarChart3, Database, Download, FileText, GitCompareArrows, History, Lay
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
+import PrintSelectionController from "./PrintSelection";
 import { Button } from "./ui/button";
 
 const menuItems = [
@@ -177,7 +178,7 @@ function DashboardLayoutContent({
 
   return (
     <>
-      <div className="relative" ref={sidebarRef}>
+      <div className="relative" ref={sidebarRef} data-print-ui>
         <Sidebar
           collapsible="icon"
           className="border-r-0"
@@ -273,8 +274,9 @@ function DashboardLayoutContent({
       </div>
 
       <SidebarInset>
+        <PrintSelectionController />
         {isMobile && (
-          <div className="flex border-b h-14 items-center justify-between bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
+          <div data-print-ui className="flex border-b h-14 items-center justify-between bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
               <div className="flex items-center gap-3">
@@ -287,7 +289,7 @@ function DashboardLayoutContent({
             </div>
           </div>
         )}
-        <main className="flex-1 p-4">{children}</main>
+        <main className="flex-1 p-4" data-print-root>{children}</main>
       </SidebarInset>
     </>
   );

@@ -282,9 +282,9 @@ export default function DashboardContent({ user }: DashboardContentProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background bg-[radial-gradient(circle_at_15%_0%,rgba(37,99,235,0.10),transparent_28%),linear-gradient(rgba(148,163,184,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.025)_1px,transparent_1px)] bg-[size:auto,32px_32px,32px_32px] p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-background p-4 md:p-6 lg:p-8">
       <div className="mx-auto max-w-[1600px]">
-        <header className="mb-8 flex flex-col gap-5 border-b border-border/60 pb-6 lg:flex-row lg:items-end lg:justify-between">
+        <header data-print-block className="mb-8 flex flex-col gap-5 border-b border-border/60 pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.8)]" />
@@ -298,7 +298,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
               painel de decisão.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-print-ui className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-muted-foreground">
               {user?.name || user?.email}
             </span>
@@ -327,6 +327,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
 
         <section
           id="visao-geral"
+          data-print-block
           className="mb-8 scroll-mt-6 grid gap-4 md:grid-cols-3"
         >
           <Card className="border-primary/20 bg-primary/5 shadow-lg shadow-primary/5 md:col-span-2">
@@ -370,12 +371,12 @@ export default function DashboardContent({ user }: DashboardContentProps) {
         </section>
 
         {showUploader && (
-          <div className="mb-8">
+          <div className="mb-8" data-print-block>
             <PDFUploader onSuccess={invalidateDashboard} />
           </div>
         )}
 
-        <section className="mb-8 space-y-4" aria-label="Filtros do dashboard">
+        <section data-print-ui className="mb-8 space-y-4" aria-label="Filtros do dashboard">
           <Card className="border-primary/20 bg-primary/5 shadow-sm">
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -475,7 +476,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
           </Card>
         </section>
 
-        <div className="mb-8 flex flex-wrap gap-2 rounded-xl border border-border/70 bg-card p-2 shadow-sm" aria-label="Módulos do sistema">
+        <div data-print-ui className="mb-8 flex flex-wrap gap-2 rounded-xl border border-border/70 bg-card p-2 shadow-sm" aria-label="Módulos do sistema">
           <Button variant={activeModule === "PRODUCAO" ? "default" : "ghost"} onClick={() => setActiveModule("PRODUCAO")}>Controle principal de produção</Button>
           <Button variant={activeModule === "ESTOQUE" ? "default" : "ghost"} onClick={() => setActiveModule("ESTOQUE")}>Controle de estoque</Button>
           <Button variant={activeModule === "CLIENTE" ? "default" : "ghost"} onClick={() => setActiveModule("CLIENTE")}>Análise por cliente</Button>
@@ -508,9 +509,9 @@ export default function DashboardContent({ user }: DashboardContentProps) {
           activeModule === "ESTOQUE" ? (
             <StockManagement tiposPlaca={analyticsData.tiposPlaca} />
           ) : activeModule === "CLIENTE" ? (
-            <ClientProductionAnalysis clientes={analyticsData.clientes} />
+            <div data-print-block><ClientProductionAnalysis clientes={analyticsData.clientes} /></div>
           ) : (
-          <div className="space-y-8">
+          <div className="space-y-8" data-print-block>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-sm text-muted-foreground">

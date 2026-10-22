@@ -117,3 +117,11 @@
 ## Correção de regressão — tabela de registros
 - [x] Corrigir nesting inválido de elementos dentro de `tbody` e validar o DOM renderizado
 - [x] Executar testes, build e revisão do console após a correção
+
+
+## Atualização solicitada — estoque, impressão e modo claro
+- [x] Adicionar os movimentos de estoque **descarte** e **devolução**, mantendo entrada e saída; calcular corretamente o saldo e exibir os quatro movimentos no resumo e histórico.
+- [x] Permitir selecionar uma área da tela arrastando o mouse e imprimir somente os blocos selecionados usando a impressão nativa do navegador.
+- [x] Permitir imprimir a página atual com `Ctrl+P`, ocultando controles e navegação durante a impressão; manter uma opção visível de impressão para quem preferir clicar.
+- [x] Disponibilizar modo claro com fundo predominantemente branco, preservando as cores dos botões e dos gráficos.
+- [x] Validar a alteração com typecheck, testes e build de produção.

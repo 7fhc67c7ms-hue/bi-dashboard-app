@@ -66,7 +66,7 @@ const analyticsInput = z.object({
 });
 const stockMovementInput = z.object({
   tipoPlaca: z.string().trim().min(1).max(255),
-  movimento: z.enum(["entrada", "saida"]),
+  movimento: z.enum(["entrada", "saida", "descarte", "devolucao"]),
   quantidade: z.number().int().positive(),
   observacao: z.string().trim().max(1000).optional().nullable(),
   ocorridoEm: z.string().datetime().optional(),

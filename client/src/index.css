@@ -180,3 +180,79 @@
     }
   }
 }
+
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #172033;
+    --card: #ffffff;
+    --card-foreground: #172033;
+    --popover: #ffffff;
+    --popover-foreground: #172033;
+    --secondary: #f8fafc;
+    --secondary-foreground: #334155;
+    --muted: #f1f5f9;
+    --muted-foreground: #64748b;
+    --accent: #eff6ff;
+    --accent-foreground: #172033;
+    --border: #cbd5e1;
+    --input: #cbd5e1;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #172033;
+    --sidebar-accent: #f8fafc;
+    --sidebar-accent-foreground: #172033;
+    --sidebar-border: #cbd5e1;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #172033 !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-print-ui],
+  [data-print-ui] * {
+    display: none !important;
+  }
+
+  [data-print-root] {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    background: #ffffff !important;
+  }
+
+  body[data-print-scope="selection"] [data-print-block]:not([data-print-selected="true"]):not([data-print-selection-ancestor="true"]) {
+    display: none !important;
+  }
+
+  body[data-print-scope="selection"] [data-print-selected="true"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  [data-print-root] .bg-background,
+  [data-print-root] .bg-card {
+    background-color: #ffffff !important;
+  }
+
+  [data-print-root] table {
+    border-collapse: collapse;
+  }
+
+  [data-print-root] a {
+    color: #1d4ed8 !important;
+    text-decoration: none;
+  }
+}

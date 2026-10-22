@@ -36,6 +36,13 @@
       "when": 1787697000000,
       "tag": "0004_stock_movements",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1792698941300,
+      "tag": "0005_dapper_maelstrom",
+      "breakpoints": true
     }
   ]
 }

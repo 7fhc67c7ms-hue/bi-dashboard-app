@@ -76,7 +76,7 @@ const deltaClass = (value: number) =>
 
 function SectionTitle({ title, description }: { title: string; description: string }) {
   return (
-    <div className="mb-5">
+    <div className="mb-5" data-print-block>
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Análise de produção</p>
       <h2 className="mt-1 text-2xl font-semibold text-foreground">{title}</h2>
       <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>
@@ -94,6 +94,7 @@ function Metric({ label, value, hint, accent, onClick }: { label: string; value:
       type="button"
       onClick={onClick}
       aria-label={`${label}: ${value}${hint ? `. ${hint}` : ""}`}
+      data-print-block
       className="min-h-28 rounded-xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
       title={hint}
     >
@@ -115,7 +116,7 @@ function DataTable({
 }) {
   if (!rows.length) return <Empty>Nenhum dado disponível neste recorte.</Empty>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-border/70">
+    <div className="overflow-x-auto rounded-lg border border-border/70" data-print-block>
       <table className="w-full text-sm" style={{ minWidth }}>
         <thead className="bg-muted/60">
           <tr>
@@ -181,7 +182,7 @@ function PeriodField({
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card className="border-border/70 bg-card/90 shadow-sm">
+    <Card className="border-border/70 bg-card/90 shadow-sm" data-print-block>
       <CardHeader className="pb-2"><CardTitle className="text-base">{title}</CardTitle></CardHeader>
       <CardContent className="h-80">{children}</CardContent>
     </Card>
@@ -484,7 +485,7 @@ export default function BIWorkspace({
 
   return (
     <section id="bi-workspace" className="scroll-mt-5">
-      <div className="mb-5 overflow-x-auto rounded-xl border border-border/70 bg-card p-2 shadow-sm">
+      <div data-print-ui className="mb-5 overflow-x-auto rounded-xl border border-border/70 bg-card p-2 shadow-sm">
         <nav className="flex min-w-max gap-1" aria-label="Áreas do BI">
           {NAV_ITEMS.map(([id, label, Icon]) => (
             <button key={id} onClick={() => setSection(id)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${section === id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
@@ -493,10 +494,10 @@ export default function BIWorkspace({
           ))}
         </nav>
       </div>
-      <div className="mb-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-muted-foreground">
+      <div data-print-ui className="mb-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-muted-foreground">
         <span className="font-semibold text-foreground">Filtros ativos:</span> {filterDescription}
       </div>
-      <div id={section} className="scroll-mt-5">{content}</div>
+      <div id={section} className="scroll-mt-5" data-print-block>{content}</div>
     </section>
   );
 }

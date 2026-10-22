@@ -11,6 +11,8 @@ const production = [
 const movements = [
   { tipoPlaca: "RET 10x10", movimento: "entrada", quantidade: 80 },
   { tipoPlaca: "RET 10x10", movimento: "saida", quantidade: 20 },
+  { tipoPlaca: "RET 10x10", movimento: "devolucao", quantidade: 15 },
+  { tipoPlaca: "RET 10x10", movimento: "descarte", quantidade: 5 },
 ] as any;
 
 describe("módulos de estoque e cliente", () => {
@@ -19,8 +21,10 @@ describe("módulos de estoque e cliente", () => {
     const item = result.itens.find(row => row.tipoPlaca === "RET 10x10")!;
     expect(item.consumoMedioMensal).toBe(120);
     expect(item.estoqueRecomendado).toBe(240);
-    expect(item.estoqueAtual).toBe(60);
-    expect(item.necessidadeReposicao).toBe(180);
+    expect(item.estoqueAtual).toBe(70);
+    expect(item.devolucoes).toBe(15);
+    expect(item.descartes).toBe(5);
+    expect(item.necessidadeReposicao).toBe(170);
     expect(item.status).toBe("REPOR");
   });
 
