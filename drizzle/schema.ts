@@ -74,7 +74,7 @@ export const stockMovements = mysqlTable("stock_movements", {
   observacao: text("observacao"),
   sourceType: varchar("sourceType", { length: 64 }),
   sourceId: int("sourceId"),
-  operationKey: varchar("operationKey", { length: 128 }),
+  operationKey: varchar("operationKey", { length: 128 }).unique(),
   ocorridoEm: timestamp("ocorridoEm").defaultNow().notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

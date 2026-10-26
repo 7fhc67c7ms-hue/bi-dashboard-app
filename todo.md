@@ -147,5 +147,6 @@
 - [x] Expor produção, custos e auditoria na interface industrial.
 - [x] Expor transições de status protegidas para compras, qualidade, manutenção, financeiro, vendas e produção, com eventos de auditoria.
 - [x] Adicionar resumo gerencial consolidado com indicadores reais de pendências, ordens, qualidade, manutenção e contas vencidas.
+- [x] Reforçar idempotência de movimentos com chave única no banco e agregação de recebimentos repetidos.
 - [ ] Implementar alterações gerais de status, edição, exclusão auditada e permissões granulares por operação.
 - [ ] Implementar dashboards e relatórios específicos de cada domínio.

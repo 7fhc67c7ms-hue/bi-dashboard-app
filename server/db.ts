@@ -466,7 +466,11 @@ export async function receivePurchaseOrder(
     const productsById = new Map((await tx.select().from(products).where(and(eq(products.userId, userId), inArray(products.id, items.map(item => item.productId))))).map(item => [item.id, item]));
     const existingMovements = await tx.select({ operationKey: stockMovements.operationKey }).from(stockMovements).where(and(eq(stockMovements.userId, userId), eq(stockMovements.sourceType, "purchase_receipt"), eq(stockMovements.sourceId, orderId)));
     const existingKeys = new Set(existingMovements.map(item => item.operationKey));
-    for (const receipt of receipts) {
+    const groupedReceipts = Array.from(receipts.reduce((groups, receipt) => {
+      groups.set(receipt.itemId, (groups.get(receipt.itemId) ?? 0) + Number(receipt.quantity));
+      return groups;
+    }, new Map<number, number>()).entries()).map(([itemId, quantity]) => ({ itemId, quantity: quantity.toString() }));
+    for (const receipt of groupedReceipts) {
       const item = items.find(candidate => candidate.id === receipt.itemId);
       if (!item) throw new Error("Item de compra inválido");
       const quantity = Number(receipt.quantity);
@@ -475,9 +479,8 @@ export async function receivePurchaseOrder(
       const product = productsById.get(item.productId);
       if (!product) throw new Error("Produto do pedido não encontrado");
       const operationKey = `purchase:${orderId}:item:${item.id}`;
-      if (!existingKeys.has(operationKey)) {
-        await tx.insert(stockMovements).values({ userId, tipoPlaca: product.code, movimento: "entrada", quantidade: Math.ceil(quantity), observacao: `Recebimento do pedido ${order.number}`, sourceType: "purchase_receipt", sourceId: orderId, operationKey });
-      }
+      if (existingKeys.has(operationKey)) continue;
+      await tx.insert(stockMovements).values({ userId, tipoPlaca: product.code, movimento: "entrada", quantidade: Math.ceil(quantity), observacao: `Recebimento do pedido ${order.number}`, sourceType: "purchase_receipt", sourceId: orderId, operationKey });
       await tx.update(purchaseOrderItems).set({ receivedQuantity: (Number(item.receivedQuantity) + quantity).toFixed(3) }).where(and(eq(purchaseOrderItems.id, item.id), eq(purchaseOrderItems.userId, userId)));
     }
     const refreshedItems = await tx.select().from(purchaseOrderItems).where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), eq(purchaseOrderItems.userId, userId)));

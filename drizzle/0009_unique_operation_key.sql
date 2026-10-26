@@ -1,0 +1,1 @@
+ALTER TABLE `stock_movements` ADD CONSTRAINT `stock_movements_operationKey_unique` UNIQUE(`operationKey`);
