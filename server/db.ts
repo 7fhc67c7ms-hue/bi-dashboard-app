@@ -10,6 +10,36 @@ import {
   stockMovements,
   InsertStockMovement,
   users,
+  products,
+  customers,
+  suppliers,
+  equipment,
+  purchaseOrders,
+  purchaseOrderItems,
+  qualityInspections,
+  maintenanceRecords,
+  financeEntries,
+  salesOrders,
+  InsertProduct,
+  InsertCustomer,
+  InsertSupplier,
+  InsertEquipment,
+  InsertPurchaseOrder,
+  InsertPurchaseOrderItem,
+  InsertQualityInspection,
+  InsertMaintenanceRecord,
+  InsertFinanceEntry,
+  InsertSalesOrder,
+  billsOfMaterials,
+  billOfMaterialItems,
+  productionOrders,
+  costEntries,
+  InsertBillOfMaterials,
+  InsertBillOfMaterialItem,
+  InsertProductionOrder,
+  InsertCostEntry,
+  auditEvents,
+  InsertAuditEvent,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
@@ -194,6 +224,18 @@ export async function deleteProductionUpload(id: number, userId: number) {
     .where(and(eq(productionUploads.id, id), eq(productionUploads.userId, userId)));
 }
 
+/** Remove uma importação e suas linhas em uma única transação, sempre isolada pelo utilizador. */
+export async function deleteProductionUploadWithData(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.transaction(async tx => {
+    await tx.delete(productionData)
+      .where(and(eq(productionData.uploadId, id), eq(productionData.userId, userId)));
+    return tx.delete(productionUploads)
+      .where(and(eq(productionUploads.id, id), eq(productionUploads.userId, userId)));
+  });
+}
+
 export async function countProductionDataByUpload(uploadId: number, userId: number) {
   const db = await getDb();
   if (!db) return 0;
@@ -238,4 +280,249 @@ export async function deleteStockMovement(id: number, userId: number) {
   if (!db) throw new Error("Database not available");
   return db.delete(stockMovements)
     .where(and(eq(stockMovements.id, id), eq(stockMovements.userId, userId)));
+}
+
+function insertedId(result: unknown) {
+  return Number((result as any)?.[0]?.insertId ?? 0);
+}
+
+export async function listProducts(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(products).where(eq(products.userId, userId)).orderBy(products.name);
+}
+
+export async function insertProduct(data: InsertProduct) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(products).values(data));
+}
+
+export async function listCustomers(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(customers).where(eq(customers.userId, userId)).orderBy(customers.name);
+}
+
+export async function insertCustomer(data: InsertCustomer) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(customers).values(data));
+}
+
+export async function listSuppliers(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(suppliers).where(eq(suppliers.userId, userId)).orderBy(suppliers.name);
+}
+
+export async function insertSupplier(data: InsertSupplier) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(suppliers).values(data));
+}
+
+export async function listEquipment(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(equipment).where(eq(equipment.userId, userId)).orderBy(equipment.name);
+}
+
+export async function insertEquipment(data: InsertEquipment) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(equipment).values(data));
+}
+
+export async function listPurchaseOrders(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(purchaseOrders).where(eq(purchaseOrders.userId, userId)).orderBy(desc(purchaseOrders.createdAt));
+}
+
+export async function insertPurchaseOrder(data: InsertPurchaseOrder, items: InsertPurchaseOrderItem[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.transaction(async tx => {
+    const result = await tx.insert(purchaseOrders).values(data);
+    const id = insertedId(result);
+    if (items.length) await tx.insert(purchaseOrderItems).values(items.map(item => ({ ...item, purchaseOrderId: id })));
+    return id;
+  });
+}
+
+export async function listQualityInspections(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(qualityInspections).where(eq(qualityInspections.userId, userId)).orderBy(desc(qualityInspections.inspectedAt));
+}
+
+export async function insertQualityInspection(data: InsertQualityInspection) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(qualityInspections).values(data));
+}
+
+export async function listMaintenanceRecords(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(maintenanceRecords).where(eq(maintenanceRecords.userId, userId)).orderBy(desc(maintenanceRecords.createdAt));
+}
+
+export async function insertMaintenanceRecord(data: InsertMaintenanceRecord) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(maintenanceRecords).values(data));
+}
+
+export async function listFinanceEntries(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(financeEntries).where(eq(financeEntries.userId, userId)).orderBy(desc(financeEntries.dueAt));
+}
+
+export async function insertFinanceEntry(data: InsertFinanceEntry) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(financeEntries).values(data));
+}
+
+export async function listSalesOrders(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(salesOrders).where(eq(salesOrders.userId, userId)).orderBy(desc(salesOrders.createdAt));
+}
+
+export async function insertSalesOrder(data: InsertSalesOrder) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(salesOrders).values(data));
+}
+
+export async function listBillsOfMaterials(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(billsOfMaterials).where(eq(billsOfMaterials.userId, userId)).orderBy(desc(billsOfMaterials.createdAt));
+}
+
+export async function insertBillOfMaterials(data: InsertBillOfMaterials, items: InsertBillOfMaterialItem[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.transaction(async tx => {
+    const result = await tx.insert(billsOfMaterials).values(data);
+    const id = insertedId(result);
+    if (items.length) await tx.insert(billOfMaterialItems).values(items.map(item => ({ ...item, billOfMaterialsId: id })));
+    return id;
+  });
+}
+
+export async function listProductionOrders(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(productionOrders).where(eq(productionOrders.userId, userId)).orderBy(desc(productionOrders.createdAt));
+}
+
+export async function insertProductionOrder(data: InsertProductionOrder) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(productionOrders).values(data));
+}
+
+export async function listCostEntries(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(costEntries).where(eq(costEntries.userId, userId)).orderBy(desc(costEntries.occurredAt));
+}
+
+export async function insertCostEntry(data: InsertCostEntry) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(costEntries).values(data));
+}
+
+export async function listAuditEvents(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(auditEvents).where(eq(auditEvents.userId, userId)).orderBy(desc(auditEvents.createdAt));
+}
+
+export async function insertAuditEvent(data: InsertAuditEvent) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return insertedId(await db.insert(auditEvents).values(data));
+}
+
+export async function receivePurchaseOrder(
+  userId: number,
+  orderId: number,
+  receipts: Array<{ itemId: number; quantity: string }>,
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.transaction(async tx => {
+    const order = (await tx.select().from(purchaseOrders).where(and(eq(purchaseOrders.id, orderId), eq(purchaseOrders.userId, userId))).limit(1))[0];
+    if (!order) throw new Error("Pedido de compra não encontrado");
+    const items = await tx.select().from(purchaseOrderItems).where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), eq(purchaseOrderItems.userId, userId)));
+    const productsById = new Map((await tx.select().from(products).where(and(eq(products.userId, userId), inArray(products.id, items.map(item => item.productId))))).map(item => [item.id, item]));
+    const existingMovements = await tx.select({ operationKey: stockMovements.operationKey }).from(stockMovements).where(and(eq(stockMovements.userId, userId), eq(stockMovements.sourceType, "purchase_receipt"), eq(stockMovements.sourceId, orderId)));
+    const existingKeys = new Set(existingMovements.map(item => item.operationKey));
+    for (const receipt of receipts) {
+      const item = items.find(candidate => candidate.id === receipt.itemId);
+      if (!item) throw new Error("Item de compra inválido");
+      const quantity = Number(receipt.quantity);
+      const remaining = Number(item.quantity) - Number(item.receivedQuantity);
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > remaining) throw new Error("Quantidade recebida inválida ou superior ao saldo do pedido");
+      const product = productsById.get(item.productId);
+      if (!product) throw new Error("Produto do pedido não encontrado");
+      const operationKey = `purchase:${orderId}:item:${item.id}`;
+      if (!existingKeys.has(operationKey)) {
+        await tx.insert(stockMovements).values({ userId, tipoPlaca: product.code, movimento: "entrada", quantidade: Math.ceil(quantity), observacao: `Recebimento do pedido ${order.number}`, sourceType: "purchase_receipt", sourceId: orderId, operationKey });
+      }
+      await tx.update(purchaseOrderItems).set({ receivedQuantity: (Number(item.receivedQuantity) + quantity).toFixed(3) }).where(and(eq(purchaseOrderItems.id, item.id), eq(purchaseOrderItems.userId, userId)));
+    }
+    const refreshedItems = await tx.select().from(purchaseOrderItems).where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), eq(purchaseOrderItems.userId, userId)));
+    const complete = refreshedItems.every(item => Number(item.receivedQuantity) >= Number(item.quantity));
+    await tx.update(purchaseOrders).set({ status: complete ? "recebido" : "parcial", receivedAt: complete ? new Date() : null }).where(and(eq(purchaseOrders.id, orderId), eq(purchaseOrders.userId, userId)));
+    const financeExisting = await tx.select({ id: financeEntries.id }).from(financeEntries).where(and(eq(financeEntries.userId, userId), eq(financeEntries.sourceType, "purchase_order"), eq(financeEntries.sourceId, orderId))).limit(1);
+    if (!financeExisting.length) await tx.insert(financeEntries).values({ userId, type: "pagar", description: `Pedido de compra ${order.number}`, amount: order.totalAmount, dueAt: order.expectedAt ?? new Date(), sourceType: "purchase_order", sourceId: orderId });
+    await tx.insert(auditEvents).values({ userId, action: "receive", entityType: "purchase_order", entityId: orderId, details: JSON.stringify({ receipts }) });
+    return { status: complete ? "recebido" : "parcial" };
+  });
+}
+
+export async function completeProductionOrder(userId: number, orderId: number, producedQuantity: string, rejectedQuantity: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.transaction(async tx => {
+    const order = (await tx.select().from(productionOrders).where(and(eq(productionOrders.id, orderId), eq(productionOrders.userId, userId))).limit(1))[0];
+    if (!order) throw new Error("Ordem de produção não encontrada");
+    if (!order.billOfMaterialsId) throw new Error("A ordem não possui ficha técnica vinculada");
+    const quantity = Number(producedQuantity);
+    const rejected = Number(rejectedQuantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(rejected) || rejected < 0) throw new Error("Quantidade produzida inválida");
+    const bom = (await tx.select().from(billsOfMaterials).where(and(eq(billsOfMaterials.id, order.billOfMaterialsId), eq(billsOfMaterials.userId, userId))).limit(1))[0];
+    if (!bom) throw new Error("Ficha técnica não encontrada");
+    const items = await tx.select().from(billOfMaterialItems).where(and(eq(billOfMaterialItems.billOfMaterialsId, bom.id), eq(billOfMaterialItems.userId, userId)));
+    const productIds = [order.productId, ...items.map(item => item.componentProductId)];
+    const productRows = await tx.select().from(products).where(and(eq(products.userId, userId), inArray(products.id, productIds)));
+    const byId = new Map(productRows.map(item => [item.id, item]));
+    const movements = await tx.select().from(stockMovements).where(eq(stockMovements.userId, userId));
+    const balance = (code: string) => movements.filter(item => item.tipoPlaca === code).reduce((sum, item) => sum + ((item.movimento === "entrada" || item.movimento === "devolucao") ? item.quantidade : -item.quantidade), 0);
+    const factor = quantity / Number(bom.yieldQuantity);
+    for (const item of items) {
+      const product = byId.get(item.componentProductId);
+      if (!product) throw new Error("Componente da ficha técnica não encontrado");
+      const required = Math.ceil(Number(item.quantity) * factor * (1 + Number(bom.expectedLossPercent) / 100));
+      if (balance(product.code) < required) throw new Error(`Estoque insuficiente para ${product.name}`);
+      const operationKey = `production:${orderId}:component:${item.id}`;
+      if (!movements.some(movement => movement.operationKey === operationKey)) await tx.insert(stockMovements).values({ userId, tipoPlaca: product.code, movimento: "saida", quantidade: required, observacao: `Consumo da ordem ${order.number}`, sourceType: "production_consumption", sourceId: orderId, operationKey });
+    }
+    const finished = byId.get(order.productId);
+    if (!finished) throw new Error("Produto acabado da ordem não encontrado");
+    const outputKey = `production:${orderId}:output`;
+    if (!movements.some(movement => movement.operationKey === outputKey)) await tx.insert(stockMovements).values({ userId, tipoPlaca: finished.code, movimento: "entrada", quantidade: Math.ceil(quantity), observacao: `Produção concluída na ordem ${order.number}`, sourceType: "production_output", sourceId: orderId, operationKey: outputKey });
+    await tx.update(productionOrders).set({ status: "concluida", producedQuantity: quantity.toFixed(3), rejectedQuantity: rejected.toFixed(3), completedAt: new Date() }).where(and(eq(productionOrders.id, orderId), eq(productionOrders.userId, userId)));
+    await tx.insert(auditEvents).values({ userId, action: "complete", entityType: "production_order", entityId: orderId, details: JSON.stringify({ producedQuantity, rejectedQuantity }) });
+    return { status: "concluida" as const };
+  });
 }

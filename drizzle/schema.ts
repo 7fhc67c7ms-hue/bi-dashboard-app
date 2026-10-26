@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { decimal, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -72,6 +72,9 @@ export const stockMovements = mysqlTable("stock_movements", {
   movimento: mysqlEnum("movimento", ["entrada", "saida", "descarte", "devolucao"]).notNull(),
   quantidade: int("quantidade").notNull(),
   observacao: text("observacao"),
+  sourceType: varchar("sourceType", { length: 64 }),
+  sourceId: int("sourceId"),
+  operationKey: varchar("operationKey", { length: 128 }),
   ocorridoEm: timestamp("ocorridoEm").defaultNow().notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -80,3 +83,244 @@ export const stockMovements = mysqlTable("stock_movements", {
 export type StockMovement = typeof stockMovements.$inferSelect;
 export type InsertStockMovement = typeof stockMovements.$inferInsert;
 export type StockMovementKind = "entrada" | "saida" | "descarte" | "devolucao";
+
+export const auditEvents = mysqlTable("audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  action: varchar("action", { length: 64 }).notNull(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: int("entityId"),
+  details: text("details"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AuditEvent = typeof auditEvents.$inferSelect;
+export type InsertAuditEvent = typeof auditEvents.$inferInsert;
+
+/** Cadastros mestres reutilizados pelos módulos operacionais. */
+export const products = mysqlTable("products", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  code: varchar("code", { length: 64 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  kind: mysqlEnum("kind", ["acabado", "intermediario", "insumo", "embalagem"]).notNull(),
+  unit: varchar("unit", { length: 16 }).notNull().default("UN"),
+  category: varchar("category", { length: 128 }),
+  minimumStock: decimal("minimumStock", { precision: 14, scale: 3 }).notNull().default("0"),
+  maximumStock: decimal("maximumStock", { precision: 14, scale: 3 }).notNull().default("0"),
+  reorderPoint: decimal("reorderPoint", { precision: 14, scale: 3 }).notNull().default("0"),
+  active: int("active").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const customers = mysqlTable("customers", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  name: varchar("name", { length: 255 }).notNull(),
+  document: varchar("document", { length: 32 }),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 32 }),
+  active: int("active").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const suppliers = mysqlTable("suppliers", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  name: varchar("name", { length: 255 }).notNull(),
+  document: varchar("document", { length: 32 }),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 32 }),
+  paymentTerms: varchar("paymentTerms", { length: 128 }),
+  active: int("active").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const equipment = mysqlTable("equipment", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  name: varchar("name", { length: 255 }).notNull(),
+  code: varchar("code", { length: 64 }),
+  sector: varchar("sector", { length: 128 }),
+  status: mysqlEnum("status", ["ativo", "parado", "manutencao", "inativo"]).notNull().default("ativo"),
+  maintenanceIntervalDays: int("maintenanceIntervalDays"),
+  lastMaintenanceAt: timestamp("lastMaintenanceAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const purchaseOrders = mysqlTable("purchase_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  supplierId: int("supplierId").references(() => suppliers.id),
+  number: varchar("number", { length: 64 }).notNull(),
+  status: mysqlEnum("status", ["rascunho", "pendente", "aprovado", "parcial", "recebido", "cancelado"]).notNull().default("rascunho"),
+  expectedAt: timestamp("expectedAt"),
+  receivedAt: timestamp("receivedAt"),
+  totalAmount: decimal("totalAmount", { precision: 14, scale: 2 }).notNull().default("0"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const purchaseOrderItems = mysqlTable("purchase_order_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  purchaseOrderId: int("purchaseOrderId").notNull().references(() => purchaseOrders.id),
+  productId: int("productId").notNull().references(() => products.id),
+  quantity: decimal("quantity", { precision: 14, scale: 3 }).notNull(),
+  receivedQuantity: decimal("receivedQuantity", { precision: 14, scale: 3 }).notNull().default("0"),
+  unitPrice: decimal("unitPrice", { precision: 14, scale: 2 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const qualityInspections = mysqlTable("quality_inspections", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  productId: int("productId").references(() => products.id),
+  lot: varchar("lot", { length: 128 }),
+  inspectionType: mysqlEnum("inspectionType", ["recebimento", "processo", "acabado", "devolucao"]).notNull(),
+  status: mysqlEnum("status", ["pendente", "aprovado", "reprovado", "bloqueado"]).notNull().default("pendente"),
+  sampleSize: decimal("sampleSize", { precision: 14, scale: 3 }),
+  rejectedQuantity: decimal("rejectedQuantity", { precision: 14, scale: 3 }),
+  criteria: text("criteria"),
+  result: text("result"),
+  inspectedAt: timestamp("inspectedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const maintenanceRecords = mysqlTable("maintenance_records", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  equipmentId: int("equipmentId").notNull().references(() => equipment.id),
+  type: mysqlEnum("type", ["preventiva", "corretiva", "preditiva"]).notNull(),
+  status: mysqlEnum("status", ["aberta", "em_execucao", "concluida", "cancelada"]).notNull().default("aberta"),
+  priority: mysqlEnum("priority", ["baixa", "media", "alta", "critica"]).notNull().default("media"),
+  description: text("description").notNull(),
+  scheduledAt: timestamp("scheduledAt"),
+  completedAt: timestamp("completedAt"),
+  costAmount: decimal("costAmount", { precision: 14, scale: 2 }).notNull().default("0"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const financeEntries = mysqlTable("finance_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  type: mysqlEnum("type", ["pagar", "receber"]).notNull(),
+  status: mysqlEnum("status", ["aberto", "pago", "vencido", "cancelado"]).notNull().default("aberto"),
+  description: varchar("description", { length: 255 }).notNull(),
+  amount: decimal("amount", { precision: 14, scale: 2 }).notNull(),
+  dueAt: timestamp("dueAt").notNull(),
+  paidAt: timestamp("paidAt"),
+  sourceType: varchar("sourceType", { length: 64 }),
+  sourceId: int("sourceId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const salesOrders = mysqlTable("sales_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  customerId: int("customerId").references(() => customers.id),
+  number: varchar("number", { length: 64 }).notNull(),
+  status: mysqlEnum("status", ["rascunho", "confirmado", "separacao", "expedido", "entregue", "cancelado"]).notNull().default("rascunho"),
+  totalAmount: decimal("totalAmount", { precision: 14, scale: 2 }).notNull().default("0"),
+  promisedAt: timestamp("promisedAt"),
+  deliveredAt: timestamp("deliveredAt"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Product = typeof products.$inferSelect;
+export type InsertProduct = typeof products.$inferInsert;
+export type Customer = typeof customers.$inferSelect;
+export type InsertCustomer = typeof customers.$inferInsert;
+export type Supplier = typeof suppliers.$inferSelect;
+export type InsertSupplier = typeof suppliers.$inferInsert;
+export type Equipment = typeof equipment.$inferSelect;
+export type InsertEquipment = typeof equipment.$inferInsert;
+export type PurchaseOrder = typeof purchaseOrders.$inferSelect;
+export type InsertPurchaseOrder = typeof purchaseOrders.$inferInsert;
+export type PurchaseOrderItem = typeof purchaseOrderItems.$inferSelect;
+export type InsertPurchaseOrderItem = typeof purchaseOrderItems.$inferInsert;
+export type QualityInspection = typeof qualityInspections.$inferSelect;
+export type InsertQualityInspection = typeof qualityInspections.$inferInsert;
+export type MaintenanceRecord = typeof maintenanceRecords.$inferSelect;
+export type InsertMaintenanceRecord = typeof maintenanceRecords.$inferInsert;
+export type FinanceEntry = typeof financeEntries.$inferSelect;
+export type InsertFinanceEntry = typeof financeEntries.$inferInsert;
+export type SalesOrder = typeof salesOrders.$inferSelect;
+export type InsertSalesOrder = typeof salesOrders.$inferInsert;
+
+export const billsOfMaterials = mysqlTable("bills_of_materials", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  productId: int("productId").notNull().references(() => products.id),
+  version: varchar("version", { length: 32 }).notNull().default("1"),
+  status: mysqlEnum("status", ["rascunho", "ativa", "encerrada"]).notNull().default("rascunho"),
+  yieldQuantity: decimal("yieldQuantity", { precision: 14, scale: 3 }).notNull().default("1"),
+  expectedLossPercent: decimal("expectedLossPercent", { precision: 7, scale: 3 }).notNull().default("0"),
+  validFrom: timestamp("validFrom"),
+  validUntil: timestamp("validUntil"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const billOfMaterialItems = mysqlTable("bill_of_material_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  billOfMaterialsId: int("billOfMaterialsId").notNull().references(() => billsOfMaterials.id),
+  componentProductId: int("componentProductId").notNull().references(() => products.id),
+  quantity: decimal("quantity", { precision: 14, scale: 3 }).notNull(),
+  unit: varchar("unit", { length: 16 }).notNull().default("UN"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const productionOrders = mysqlTable("production_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  number: varchar("number", { length: 64 }).notNull(),
+  productId: int("productId").notNull().references(() => products.id),
+  billOfMaterialsId: int("billOfMaterialsId").references(() => billsOfMaterials.id),
+  status: mysqlEnum("status", ["planejada", "reservada", "em_producao", "pausada", "concluida", "cancelada"]).notNull().default("planejada"),
+  plannedQuantity: decimal("plannedQuantity", { precision: 14, scale: 3 }).notNull(),
+  producedQuantity: decimal("producedQuantity", { precision: 14, scale: 3 }).notNull().default("0"),
+  rejectedQuantity: decimal("rejectedQuantity", { precision: 14, scale: 3 }).notNull().default("0"),
+  plannedStartAt: timestamp("plannedStartAt"),
+  plannedEndAt: timestamp("plannedEndAt"),
+  startedAt: timestamp("startedAt"),
+  completedAt: timestamp("completedAt"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const costEntries = mysqlTable("cost_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  productionOrderId: int("productionOrderId").references(() => productionOrders.id),
+  productId: int("productId").references(() => products.id),
+  category: mysqlEnum("category", ["material", "mao_obra", "energia", "manutencao", "terceiros", "indireto", "perda", "outro"]).notNull(),
+  description: varchar("description", { length: 255 }).notNull(),
+  amount: decimal("amount", { precision: 14, scale: 2 }).notNull(),
+  occurredAt: timestamp("occurredAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BillOfMaterials = typeof billsOfMaterials.$inferSelect;
+export type InsertBillOfMaterials = typeof billsOfMaterials.$inferInsert;
+export type BillOfMaterialItem = typeof billOfMaterialItems.$inferSelect;
+export type InsertBillOfMaterialItem = typeof billOfMaterialItems.$inferInsert;
+export type ProductionOrder = typeof productionOrders.$inferSelect;
+export type InsertProductionOrder = typeof productionOrders.$inferInsert;
+export type CostEntry = typeof costEntries.$inferSelect;
+export type InsertCostEntry = typeof costEntries.$inferInsert;

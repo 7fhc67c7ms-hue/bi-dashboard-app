@@ -125,3 +125,25 @@
 - [x] Permitir imprimir a página atual com `Ctrl+P`, ocultando controles e navegação durante a impressão; manter uma opção visível de impressão para quem preferir clicar.
 - [x] Disponibilizar modo claro com fundo predominantemente branco, preservando as cores dos botões e dos gráficos.
 - [x] Validar a alteração com typecheck, testes e build de produção.
+
+## Fase 8 — Integridade operacional iniciada nesta implementação
+- [x] Impedir, na rota de criação de movimentos, lançamentos de saída ou descarte que deixem o saldo calculado abaixo de zero.
+- [x] Extrair o cálculo de saldo para funções puras reutilizáveis e adicionar cobertura de teste para entrada, saída, devolução e descarte.
+- [x] Excluir upload e registros associados em uma única transação, preservando o isolamento por utilizador.
+- [x] Reexecutar typecheck, suíte de testes e build após as alterações.
+- [ ] Adicionar lock/controle de concorrência no banco para impedir corrida entre dois movimentos simultâneos.
+- [ ] Auditar e implementar os módulos ainda ausentes de compras, qualidade, manutenção, custos industriais, vendas e financeiro.
+
+## Fase 9 — Módulos industriais funcionais
+- [x] Criar tabelas aditivas para produtos, clientes, fornecedores e equipamentos.
+- [x] Criar tabelas aditivas para compras, inspeções de qualidade, manutenção, financeiro e vendas.
+- [x] Criar tabelas aditivas para fichas técnicas, componentes, ordens de produção e custos.
+- [x] Criar rotas tRPC protegidas para criação e listagem dos novos registros.
+- [x] Criar interface no dashboard para os seis domínios, com formulários persistentes e listagens reais.
+- [x] Validar typecheck, testes e build após a expansão.
+- [x] Implementar recebimento de compras integrado ao estoque e contas a pagar, com chave idempotente por item.
+- [x] Implementar conclusão de ordens com consumo calculado pela ficha técnica, perdas previstas e entrada de produtos acabados.
+- [x] Implementar transições de recebimento/conclusão com status persistidos e eventos de auditoria.
+- [x] Expor produção, custos e auditoria na interface industrial.
+- [ ] Implementar alterações gerais de status, edição, exclusão auditada e permissões granulares por operação.
+- [ ] Implementar dashboards e relatórios específicos de cada domínio.

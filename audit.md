@@ -22,3 +22,25 @@ O projeto está em React 19, Tailwind 4, Express/tRPC, Drizzle/MySQL e autentica
 A evolução será feita em duas frentes. A primeira é transformar a ingestão num fluxo idempotente, auditável e editável, preservando a origem e permitindo correções manuais. A segunda é transformar o dashboard num cockpit operacional, com sidebar persistente, filtros dimensionais, métricas avançadas, insights acionáveis e exportação.
 
 A análise de mercado será apresentada separando dados observados, inferências e hipóteses. Quando não existir uma estatística pública confiável específica para fotoporcelana, isso será declarado em vez de preencher a lacuna com estimativas não verificáveis.
+
+## Verificação desta etapa
+
+- Repositório selecionado: `7fhc67c7ms-hue/bi-dashboard-app`, atualizado em 22/10/2026, mais recente entre os repositórios GitHub acessíveis.
+- Baseline após instalação limpa das dependências: typecheck aprovado, build aprovado e 52 testes aprovados.
+- Implementado: cálculo reutilizável de saldo por tipo de placa e bloqueio de novos movimentos que deixariam o saldo negativo.
+- Implementado: exclusão transacional da importação e de suas linhas, mantendo o filtro por `userId` em ambas as operações.
+- Implementado: cadastros mestres de produtos, clientes, fornecedores e equipamentos, com persistência e isolamento por utilizador.
+- Implementado: pedidos de compra, inspeções de qualidade, ordens de manutenção, contas a pagar/receber e pedidos de venda.
+- Implementado: fichas técnicas com componentes, ordens de produção e lançamentos de custos industriais.
+- Implementado: navegação no dashboard e formulários funcionais conectados às rotas tRPC para os módulos acima.
+- Implementado: recebimento de compras com entrada de estoque, criação idempotente de conta a pagar e atualização para parcial/recebido.
+- Implementado: conclusão de ordem de produção usando a ficha técnica, perda prevista, consumo de componentes, entrada do acabado e auditoria.
+- Implementado: eventos de auditoria para recebimentos e conclusões de ordens, consultáveis no dashboard.
+- Revalidação após as alterações: typecheck aprovado, build aprovado e 53 testes aprovados.
+
+## Pendências que permanecem abertas
+
+- A proteção contra saldo negativo ainda é baseada no saldo lido antes da inserção; uma regra de concorrência/lock transacional no banco é necessária para garantir o mesmo comportamento em gravações simultâneas.
+- Os módulos novos já possuem persistência e criação de registros, mas ainda precisam de fluxos de aprovação, recebimento que mova estoque, conclusão de ordem que consuma/produza estoque, atualização de status, edição/exclusão auditada e relatórios específicos.
+- Ainda faltam fluxos gerais de edição/exclusão auditada, aprovação por perfil, relatórios dedicados e cobertura de testes de integração com banco para concorrência e idempotência.
+- Os avisos de build sobre analytics sem variáveis configuradas e chunk JavaScript grande permanecem não bloqueantes e devem ser tratados na etapa de publicação/performance.

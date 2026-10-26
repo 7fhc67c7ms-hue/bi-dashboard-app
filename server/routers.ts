@@ -9,7 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { filterProductionData } from "./filters";
 import { z } from "zod";
 import * as db from "./db";
-import { analisarEstoque } from "./stock";
+import { analisarEstoque, calcularSaldoAposMovimento } from "./stock";
 import { analisarProducaoCliente } from "./clientAnalysis";
 import {
   agruparPorMes,
@@ -71,6 +71,30 @@ const stockMovementInput = z.object({
   observacao: z.string().trim().max(1000).optional().nullable(),
   ocorridoEm: z.string().datetime().optional(),
 });
+
+const productInput = z.object({
+  code: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(255),
+  kind: z.enum(["acabado", "intermediario", "insumo", "embalagem"]),
+  unit: z.string().trim().min(1).max(16).default("UN"),
+  category: z.string().trim().max(128).optional().nullable(),
+  minimumStock: z.string().regex(/^\d+(\.\d{1,3})?$/).default("0"),
+  maximumStock: z.string().regex(/^\d+(\.\d{1,3})?$/).default("0"),
+  reorderPoint: z.string().regex(/^\d+(\.\d{1,3})?$/).default("0"),
+});
+const customerInput = z.object({ name: z.string().trim().min(1).max(255), document: z.string().trim().max(32).optional().nullable(), email: z.string().email().max(320).optional().nullable(), phone: z.string().trim().max(32).optional().nullable() });
+const supplierInput = customerInput.extend({ paymentTerms: z.string().trim().max(128).optional().nullable() });
+const equipmentInput = z.object({ name: z.string().trim().min(1).max(255), code: z.string().trim().max(64).optional().nullable(), sector: z.string().trim().max(128).optional().nullable(), maintenanceIntervalDays: z.number().int().positive().max(3650).optional().nullable() });
+const purchaseOrderInput = z.object({ number: z.string().trim().min(1).max(64), supplierId: z.number().int().positive().optional().nullable(), expectedAt: z.string().datetime().optional().nullable(), notes: z.string().trim().max(5000).optional().nullable(), items: z.array(z.object({ productId: z.number().int().positive(), quantity: z.string().regex(/^\d+(\.\d{1,3})?$/), unitPrice: z.string().regex(/^\d+(\.\d{1,2})?$/) })).min(1) });
+const qualityInput = z.object({ productId: z.number().int().positive().optional().nullable(), lot: z.string().trim().max(128).optional().nullable(), inspectionType: z.enum(["recebimento", "processo", "acabado", "devolucao"]), sampleSize: z.string().regex(/^\d+(\.\d{1,3})?$/).optional().nullable(), rejectedQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/).optional().nullable(), criteria: z.string().trim().max(5000).optional().nullable(), result: z.string().trim().max(5000).optional().nullable() });
+const maintenanceInput = z.object({ equipmentId: z.number().int().positive(), type: z.enum(["preventiva", "corretiva", "preditiva"]), priority: z.enum(["baixa", "media", "alta", "critica"]).default("media"), description: z.string().trim().min(1).max(5000), scheduledAt: z.string().datetime().optional().nullable(), costAmount: z.string().regex(/^\d+(\.\d{1,2})?$/).default("0") });
+const financeInput = z.object({ type: z.enum(["pagar", "receber"]), description: z.string().trim().min(1).max(255), amount: z.string().regex(/^\d+(\.\d{1,2})?$/), dueAt: z.string().datetime(), sourceType: z.string().trim().max(64).optional().nullable(), sourceId: z.number().int().positive().optional().nullable() });
+const salesOrderInput = z.object({ number: z.string().trim().min(1).max(64), customerId: z.number().int().positive().optional().nullable(), totalAmount: z.string().regex(/^\d+(\.\d{1,2})?$/).default("0"), promisedAt: z.string().datetime().optional().nullable(), notes: z.string().trim().max(5000).optional().nullable() });
+const bomInput = z.object({ productId: z.number().int().positive(), version: z.string().trim().min(1).max(32).default("1"), yieldQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/).default("1"), expectedLossPercent: z.string().regex(/^\d+(\.\d{1,3})?$/).default("0"), items: z.array(z.object({ componentProductId: z.number().int().positive(), quantity: z.string().regex(/^\d+(\.\d{1,3})?$/), unit: z.string().trim().min(1).max(16).default("UN") })).min(1) });
+const productionOrderInput = z.object({ number: z.string().trim().min(1).max(64), productId: z.number().int().positive(), billOfMaterialsId: z.number().int().positive().optional().nullable(), plannedQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/), plannedStartAt: z.string().datetime().optional().nullable(), plannedEndAt: z.string().datetime().optional().nullable(), notes: z.string().trim().max(5000).optional().nullable() });
+const costEntryInput = z.object({ productionOrderId: z.number().int().positive().optional().nullable(), productId: z.number().int().positive().optional().nullable(), category: z.enum(["material", "mao_obra", "energia", "manutencao", "terceiros", "indireto", "perda", "outro"]), description: z.string().trim().min(1).max(255), amount: z.string().regex(/^\d+(\.\d{1,2})?$/), occurredAt: z.string().datetime().optional() });
+const purchaseReceiptInput = z.object({ orderId: z.number().int().positive(), receipts: z.array(z.object({ itemId: z.number().int().positive(), quantity: z.string().regex(/^\d+(\.\d{1,3})?$/) })).min(1) });
+const completeProductionInput = z.object({ orderId: z.number().int().positive(), producedQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/), rejectedQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/).default("0") });
 
 function decodePdf(fileBase64: string) {
   const normalized = fileBase64.replace(/^data:application\/pdf;base64,/, "");
@@ -217,8 +241,7 @@ export const appRouter = router({
     deleteUpload: protectedProcedure
       .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
-        await db.deleteProductionDataByUpload(input.id, ctx.user.id);
-        await db.deleteProductionUpload(input.id, ctx.user.id);
+        await db.deleteProductionUploadWithData(input.id, ctx.user.id);
         return { success: true };
       }),
 
@@ -246,6 +269,18 @@ export const appRouter = router({
     createStockMovement: protectedProcedure
       .input(stockMovementInput)
       .mutation(async ({ ctx, input }) => {
+        const movements = await db.getStockMovementsByUser(ctx.user.id);
+        const saldoAposMovimento = calcularSaldoAposMovimento(movements, {
+          tipoPlaca: input.tipoPlaca,
+          movimento: input.movimento,
+          quantidade: input.quantidade,
+        });
+        if (saldoAposMovimento < 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Movimento recusado: o saldo de ${input.tipoPlaca} não pode ficar negativo.`,
+          });
+        }
         const id = await db.insertStockMovement({
           userId: ctx.user.id,
           tipoPlaca: input.tipoPlaca,
@@ -357,6 +392,58 @@ export const appRouter = router({
           });
         }
       }),
+  }),
+
+  industrial: router({
+    products: protectedProcedure.query(({ ctx }) => db.listProducts(ctx.user.id)),
+    createProduct: protectedProcedure.input(productInput).mutation(({ ctx, input }) =>
+      db.insertProduct({ userId: ctx.user.id, ...input, active: 1 })),
+    customers: protectedProcedure.query(({ ctx }) => db.listCustomers(ctx.user.id)),
+    createCustomer: protectedProcedure.input(customerInput).mutation(({ ctx, input }) =>
+      db.insertCustomer({ userId: ctx.user.id, ...input, active: 1 })),
+    suppliers: protectedProcedure.query(({ ctx }) => db.listSuppliers(ctx.user.id)),
+    createSupplier: protectedProcedure.input(supplierInput).mutation(({ ctx, input }) =>
+      db.insertSupplier({ userId: ctx.user.id, ...input, active: 1 })),
+    equipment: protectedProcedure.query(({ ctx }) => db.listEquipment(ctx.user.id)),
+    createEquipment: protectedProcedure.input(equipmentInput).mutation(({ ctx, input }) =>
+      db.insertEquipment({ userId: ctx.user.id, ...input, status: "ativo" })),
+    purchaseOrders: protectedProcedure.query(({ ctx }) => db.listPurchaseOrders(ctx.user.id)),
+    createPurchaseOrder: protectedProcedure.input(purchaseOrderInput).mutation(({ ctx, input }) => {
+      const totalAmount = input.items.reduce((total, item) => total + Number(item.quantity) * Number(item.unitPrice), 0).toFixed(2);
+      return db.insertPurchaseOrder(
+        { userId: ctx.user.id, number: input.number, supplierId: input.supplierId ?? null, expectedAt: input.expectedAt ? new Date(input.expectedAt) : null, notes: input.notes ?? null, totalAmount },
+        input.items.map(item => ({ userId: ctx.user.id, purchaseOrderId: 0, productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice, receivedQuantity: "0" })),
+      );
+    }),
+    receivePurchaseOrder: protectedProcedure.input(purchaseReceiptInput).mutation(({ ctx, input }) =>
+      db.receivePurchaseOrder(ctx.user.id, input.orderId, input.receipts)),
+    qualityInspections: protectedProcedure.query(({ ctx }) => db.listQualityInspections(ctx.user.id)),
+    createQualityInspection: protectedProcedure.input(qualityInput).mutation(({ ctx, input }) =>
+      db.insertQualityInspection({ userId: ctx.user.id, ...input, productId: input.productId ?? null, lot: input.lot ?? null, sampleSize: input.sampleSize ?? null, rejectedQuantity: input.rejectedQuantity ?? null, criteria: input.criteria ?? null, result: input.result ?? null })),
+    maintenanceRecords: protectedProcedure.query(({ ctx }) => db.listMaintenanceRecords(ctx.user.id)),
+    createMaintenanceRecord: protectedProcedure.input(maintenanceInput).mutation(({ ctx, input }) =>
+      db.insertMaintenanceRecord({ userId: ctx.user.id, equipmentId: input.equipmentId, type: input.type, priority: input.priority, description: input.description, scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null, costAmount: input.costAmount })),
+    financeEntries: protectedProcedure.query(({ ctx }) => db.listFinanceEntries(ctx.user.id)),
+    createFinanceEntry: protectedProcedure.input(financeInput).mutation(({ ctx, input }) =>
+      db.insertFinanceEntry({ userId: ctx.user.id, type: input.type, description: input.description, amount: input.amount, dueAt: new Date(input.dueAt), sourceType: input.sourceType ?? null, sourceId: input.sourceId ?? null })),
+    salesOrders: protectedProcedure.query(({ ctx }) => db.listSalesOrders(ctx.user.id)),
+    createSalesOrder: protectedProcedure.input(salesOrderInput).mutation(({ ctx, input }) =>
+      db.insertSalesOrder({ userId: ctx.user.id, number: input.number, customerId: input.customerId ?? null, totalAmount: input.totalAmount, promisedAt: input.promisedAt ? new Date(input.promisedAt) : null, notes: input.notes ?? null })),
+    billsOfMaterials: protectedProcedure.query(({ ctx }) => db.listBillsOfMaterials(ctx.user.id)),
+    createBillOfMaterials: protectedProcedure.input(bomInput).mutation(({ ctx, input }) =>
+      db.insertBillOfMaterials(
+        { userId: ctx.user.id, productId: input.productId, version: input.version, yieldQuantity: input.yieldQuantity, expectedLossPercent: input.expectedLossPercent },
+        input.items.map(item => ({ userId: ctx.user.id, billOfMaterialsId: 0, componentProductId: item.componentProductId, quantity: item.quantity, unit: item.unit })),
+      )),
+    productionOrders: protectedProcedure.query(({ ctx }) => db.listProductionOrders(ctx.user.id)),
+    createProductionOrder: protectedProcedure.input(productionOrderInput).mutation(({ ctx, input }) =>
+      db.insertProductionOrder({ userId: ctx.user.id, number: input.number, productId: input.productId, billOfMaterialsId: input.billOfMaterialsId ?? null, plannedQuantity: input.plannedQuantity, plannedStartAt: input.plannedStartAt ? new Date(input.plannedStartAt) : null, plannedEndAt: input.plannedEndAt ? new Date(input.plannedEndAt) : null, notes: input.notes ?? null })),
+    completeProductionOrder: protectedProcedure.input(completeProductionInput).mutation(({ ctx, input }) =>
+      db.completeProductionOrder(ctx.user.id, input.orderId, input.producedQuantity, input.rejectedQuantity)),
+    costEntries: protectedProcedure.query(({ ctx }) => db.listCostEntries(ctx.user.id)),
+    createCostEntry: protectedProcedure.input(costEntryInput).mutation(({ ctx, input }) =>
+      db.insertCostEntry({ userId: ctx.user.id, productionOrderId: input.productionOrderId ?? null, productId: input.productId ?? null, category: input.category, description: input.description, amount: input.amount, occurredAt: input.occurredAt ? new Date(input.occurredAt) : new Date() })),
+    auditEvents: protectedProcedure.query(({ ctx }) => db.listAuditEvents(ctx.user.id)),
   }),
 });
 

@@ -25,6 +25,36 @@ export interface StockAnalysis {
   itens: StockRecommendation[];
 }
 
+type StockMovementLike = Pick<StockMovement, "tipoPlaca" | "movimento" | "quantidade">;
+
+/** Calcula o saldo de um tipo de placa a partir dos movimentos efetivamente registrados. */
+export function calcularSaldoDoTipo(
+  movimentos: readonly StockMovementLike[],
+  tipoPlaca: string,
+) {
+  return movimentos
+    .filter(item => item.tipoPlaca === tipoPlaca)
+    .reduce(
+      (saldo, item) =>
+        saldo +
+        (item.movimento === "entrada" || item.movimento === "devolucao"
+          ? item.quantidade
+          : -item.quantidade),
+      0,
+    );
+}
+
+/** Calcula o saldo que resultaria de um novo movimento sem persistê-lo. */
+export function calcularSaldoAposMovimento(
+  movimentos: readonly StockMovementLike[],
+  movimento: StockMovementLike,
+) {
+  return calcularSaldoDoTipo(movimentos, movimento.tipoPlaca) +
+    (movimento.movimento === "entrada" || movimento.movimento === "devolucao"
+      ? movimento.quantidade
+      : -movimento.quantidade);
+}
+
 /**
  * Recomenda estoque para cobrir N meses da média mensal dos romaneios anexados.
  * Movimentos de estoque são independentes da produção e nunca alteram os dados

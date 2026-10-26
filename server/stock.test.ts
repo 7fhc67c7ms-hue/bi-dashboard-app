@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analisarEstoque } from "./stock";
+import { analisarEstoque, calcularSaldoAposMovimento, calcularSaldoDoTipo } from "./stock";
 import { analisarProducaoCliente } from "./clientAnalysis";
 
 const production = [
@@ -16,6 +16,24 @@ const movements = [
 ] as any;
 
 describe("módulos de estoque e cliente", () => {
+  it("calcula o saldo por tipo e identifica o movimento que o tornaria negativo", () => {
+    expect(calcularSaldoDoTipo(movements, "RET 10x10")).toBe(70);
+    expect(
+      calcularSaldoAposMovimento(movements, {
+        tipoPlaca: "RET 10x10",
+        movimento: "saida",
+        quantidade: 70,
+      }),
+    ).toBe(0);
+    expect(
+      calcularSaldoAposMovimento(movements, {
+        tipoPlaca: "RET 10x10",
+        movimento: "descarte",
+        quantidade: 71,
+      }),
+    ).toBe(-1);
+  });
+
   it("recomenda cobertura baseada na média mensal dos romaneios", () => {
     const result = analisarEstoque(production, movements, 2);
     const item = result.itens.find(row => row.tipoPlaca === "RET 10x10")!;

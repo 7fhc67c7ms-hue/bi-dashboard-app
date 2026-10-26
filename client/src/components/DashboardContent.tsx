@@ -35,6 +35,7 @@ import { describeClientFilter } from "@/lib/clientFilterLabel";
 import BIWorkspace from "./BIWorkspace";
 import StockManagement from "./StockManagement";
 import ClientProductionAnalysis from "./ClientProductionAnalysis";
+import IndustrialModules from "./IndustrialModules";
 
 interface DashboardContentProps {
   user: User | null;
@@ -66,7 +67,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
     incluirDetalhesClientes: true,
     incluirComparacao: true,
   });
-  const [activeModule, setActiveModule] = useState<"PRODUCAO" | "ESTOQUE" | "CLIENTE">("PRODUCAO");
+  const [activeModule, setActiveModule] = useState<"PRODUCAO" | "ESTOQUE" | "CLIENTE" | "INDUSTRIAL">("PRODUCAO");
 
   const queryInput = useMemo(
     () => ({
@@ -480,6 +481,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
           <Button variant={activeModule === "PRODUCAO" ? "default" : "ghost"} onClick={() => setActiveModule("PRODUCAO")}>Controle principal de produção</Button>
           <Button variant={activeModule === "ESTOQUE" ? "default" : "ghost"} onClick={() => setActiveModule("ESTOQUE")}>Controle de estoque</Button>
           <Button variant={activeModule === "CLIENTE" ? "default" : "ghost"} onClick={() => setActiveModule("CLIENTE")}>Análise por cliente</Button>
+          <Button variant={activeModule === "INDUSTRIAL" ? "default" : "ghost"} onClick={() => setActiveModule("INDUSTRIAL")}>Gestão industrial</Button>
         </div>
 
         {analyticsQuery.isLoading ? (
@@ -510,6 +512,8 @@ export default function DashboardContent({ user }: DashboardContentProps) {
             <StockManagement tiposPlaca={analyticsData.tiposPlaca} />
           ) : activeModule === "CLIENTE" ? (
             <div data-print-block><ClientProductionAnalysis clientes={analyticsData.clientes} /></div>
+          ) : activeModule === "INDUSTRIAL" ? (
+            <IndustrialModules />
           ) : (
           <div className="space-y-8" data-print-block>
             <div className="flex flex-wrap items-center justify-between gap-3">
