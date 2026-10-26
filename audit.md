@@ -37,6 +37,7 @@ A análise de mercado será apresentada separando dados observados, inferências
 - Implementado: conclusão de ordem de produção usando a ficha técnica, perda prevista, consumo de componentes, entrada do acabado e auditoria.
 - Implementado: eventos de auditoria para recebimentos e conclusões de ordens, consultáveis no dashboard.
 - Implementado: transições de status protegidas e auditadas para compras, qualidade, manutenção, financeiro, vendas e produção.
+- Implementado: consulta e cartões de visão gerencial com pendências de compras, produção, qualidade, manutenção e financeiro derivados dos dados reais.
 - Revalidação após as alterações: typecheck aprovado, build aprovado e 53 testes aprovados.
 
 ## Pendências que permanecem abertas

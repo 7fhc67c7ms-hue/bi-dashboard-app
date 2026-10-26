@@ -396,6 +396,32 @@ export const appRouter = router({
   }),
 
   industrial: router({
+    overview: protectedProcedure.query(async ({ ctx }) => {
+      const [purchaseOrders, qualityInspections, maintenanceRecords, financeEntries, salesOrders, productionOrders, costEntries] = await Promise.all([
+        db.listPurchaseOrders(ctx.user.id),
+        db.listQualityInspections(ctx.user.id),
+        db.listMaintenanceRecords(ctx.user.id),
+        db.listFinanceEntries(ctx.user.id),
+        db.listSalesOrders(ctx.user.id),
+        db.listProductionOrders(ctx.user.id),
+        db.listCostEntries(ctx.user.id),
+      ]);
+      const payable = financeEntries.filter(entry => entry.type === "pagar" && entry.status !== "cancelado").reduce((sum, entry) => sum + Number(entry.amount), 0);
+      const receivable = financeEntries.filter(entry => entry.type === "receber" && entry.status !== "cancelado").reduce((sum, entry) => sum + Number(entry.amount), 0);
+      const overdue = financeEntries.filter(entry => entry.status === "vencido").length;
+      return {
+        purchaseOrders: purchaseOrders.length,
+        pendingPurchases: purchaseOrders.filter(order => ["pendente", "aprovado", "parcial"].includes(order.status)).length,
+        qualityPending: qualityInspections.filter(item => item.status === "pendente" || item.status === "bloqueado").length,
+        maintenanceOpen: maintenanceRecords.filter(item => item.status === "aberta" || item.status === "em_execucao").length,
+        productionOpen: productionOrders.filter(order => !["concluida", "cancelada"].includes(order.status)).length,
+        salesOpen: salesOrders.filter(order => !["entregue", "cancelado"].includes(order.status)).length,
+        payable: payable.toFixed(2),
+        receivable: receivable.toFixed(2),
+        overdue,
+        totalCosts: costEntries.reduce((sum, entry) => sum + Number(entry.amount), 0).toFixed(2),
+      };
+    }),
     products: protectedProcedure.query(({ ctx }) => db.listProducts(ctx.user.id)),
     createProduct: protectedProcedure.input(productInput).mutation(({ ctx, input }) =>
       db.insertProduct({ userId: ctx.user.id, ...input, active: 1 })),

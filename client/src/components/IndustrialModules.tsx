@@ -28,6 +28,7 @@ function formatDate(value: Date | string | null | undefined) {
 export default function IndustrialModules() {
   const [active, setActive] = useState<ModuleKey>("CADASTROS");
   const utils = trpc.useUtils();
+  const overview = trpc.industrial.overview.useQuery();
   const products = trpc.industrial.products.useQuery(undefined, { enabled: active !== "VENDAS" });
   const customers = trpc.industrial.customers.useQuery(undefined, { enabled: active === "CADASTROS" || active === "VENDAS" });
   const suppliers = trpc.industrial.suppliers.useQuery(undefined, { enabled: active === "CADASTROS" || active === "COMPRAS" });
@@ -74,6 +75,13 @@ export default function IndustrialModules() {
       <div className="flex flex-wrap gap-2 rounded-xl border border-border/60 bg-card p-2">
         {tabs.map(tab => <Button key={tab.key} size="sm" variant={active === tab.key ? "default" : "ghost"} onClick={() => setActive(tab.key)}>{tab.label}</Button>)}
       </div>
+      {overview.data && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Metric label="Compras pendentes" value={overview.data.pendingPurchases} />
+        <Metric label="Ordens em aberto" value={overview.data.productionOpen} />
+        <Metric label="Qualidade pendente" value={overview.data.qualityPending} />
+        <Metric label="Manutenções abertas" value={overview.data.maintenanceOpen} />
+        <Metric label="Contas vencidas" value={overview.data.overdue} />
+      </div>}
       {active === "CADASTROS" && <MasterData products={products.data ?? []} customers={customers.data ?? []} suppliers={suppliers.data ?? []} equipment={equipment.data ?? []} onSaved={invalidate} />}
       {active === "COMPRAS" && <Purchases products={products.data ?? []} suppliers={suppliers.data ?? []} orders={purchaseOrders.data ?? []} onSaved={invalidate} />}
       {active === "QUALIDADE" && <Quality products={products.data ?? []} inspections={inspections.data ?? []} onSaved={invalidate} />}
@@ -85,6 +93,10 @@ export default function IndustrialModules() {
       {active === "AUDITORIA" && <Audit events={auditEvents.data ?? []} />}
     </section>
   );
+}
+
+function Metric({ label, value }: { label: string; value: string | number }) {
+  return <Card className="border-primary/15 bg-primary/5"><CardContent className="p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold text-foreground">{value}</p></CardContent></Card>;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
