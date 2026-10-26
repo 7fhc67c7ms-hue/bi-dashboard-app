@@ -36,6 +36,7 @@ A análise de mercado será apresentada separando dados observados, inferências
 - Implementado: recebimento de compras com entrada de estoque, criação idempotente de conta a pagar e atualização para parcial/recebido.
 - Implementado: conclusão de ordem de produção usando a ficha técnica, perda prevista, consumo de componentes, entrada do acabado e auditoria.
 - Implementado: eventos de auditoria para recebimentos e conclusões de ordens, consultáveis no dashboard.
+- Implementado: transições de status protegidas e auditadas para compras, qualidade, manutenção, financeiro, vendas e produção.
 - Revalidação após as alterações: typecheck aprovado, build aprovado e 53 testes aprovados.
 
 ## Pendências que permanecem abertas

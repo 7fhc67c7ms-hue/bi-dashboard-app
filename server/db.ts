@@ -526,3 +526,52 @@ export async function completeProductionOrder(userId: number, orderId: number, p
     return { status: "concluida" as const };
   });
 }
+
+export async function updatePurchaseOrderStatus(userId: number, id: number, status: "rascunho" | "pendente" | "aprovado" | "parcial" | "recebido" | "cancelado") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(purchaseOrders).set({ status }).where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.userId, userId)));
+  await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "purchase_order", entityId: id, details: JSON.stringify({ status }) });
+  return { success: true };
+}
+
+export async function updateQualityInspectionStatus(userId: number, id: number, status: "pendente" | "aprovado" | "reprovado" | "bloqueado") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(qualityInspections).set({ status }).where(and(eq(qualityInspections.id, id), eq(qualityInspections.userId, userId)));
+  await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "quality_inspection", entityId: id, details: JSON.stringify({ status }) });
+  return { success: true };
+}
+
+export async function updateMaintenanceStatus(userId: number, id: number, status: "aberta" | "em_execucao" | "concluida" | "cancelada") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(maintenanceRecords).set({ status, completedAt: status === "concluida" ? new Date() : null }).where(and(eq(maintenanceRecords.id, id), eq(maintenanceRecords.userId, userId)));
+  await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "maintenance_record", entityId: id, details: JSON.stringify({ status }) });
+  return { success: true };
+}
+
+export async function updateFinanceStatus(userId: number, id: number, status: "aberto" | "pago" | "vencido" | "cancelado") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(financeEntries).set({ status, paidAt: status === "pago" ? new Date() : null }).where(and(eq(financeEntries.id, id), eq(financeEntries.userId, userId)));
+  await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "finance_entry", entityId: id, details: JSON.stringify({ status }) });
+  return { success: true };
+}
+
+export async function updateSalesOrderStatus(userId: number, id: number, status: "rascunho" | "confirmado" | "separacao" | "expedido" | "entregue" | "cancelado") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(salesOrders).set({ status, deliveredAt: status === "entregue" ? new Date() : null }).where(and(eq(salesOrders.id, id), eq(salesOrders.userId, userId)));
+  await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "sales_order", entityId: id, details: JSON.stringify({ status }) });
+  return { success: true };
+}
+
+export async function updateProductionOrderStatus(userId: number, id: number, status: "planejada" | "reservada" | "em_producao" | "pausada" | "concluida" | "cancelada") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const timestamps = status === "em_producao" ? { startedAt: new Date() } : {};
+  await db.update(productionOrders).set({ status, ...timestamps }).where(and(eq(productionOrders.id, id), eq(productionOrders.userId, userId)));
+  await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "production_order", entityId: id, details: JSON.stringify({ status }) });
+  return { success: true };
+}

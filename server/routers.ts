@@ -95,6 +95,7 @@ const productionOrderInput = z.object({ number: z.string().trim().min(1).max(64)
 const costEntryInput = z.object({ productionOrderId: z.number().int().positive().optional().nullable(), productId: z.number().int().positive().optional().nullable(), category: z.enum(["material", "mao_obra", "energia", "manutencao", "terceiros", "indireto", "perda", "outro"]), description: z.string().trim().min(1).max(255), amount: z.string().regex(/^\d+(\.\d{1,2})?$/), occurredAt: z.string().datetime().optional() });
 const purchaseReceiptInput = z.object({ orderId: z.number().int().positive(), receipts: z.array(z.object({ itemId: z.number().int().positive(), quantity: z.string().regex(/^\d+(\.\d{1,3})?$/) })).min(1) });
 const completeProductionInput = z.object({ orderId: z.number().int().positive(), producedQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/), rejectedQuantity: z.string().regex(/^\d+(\.\d{1,3})?$/).default("0") });
+const statusInput = z.object({ id: z.number().int().positive(), status: z.string().trim().min(1).max(32) });
 
 function decodePdf(fileBase64: string) {
   const normalized = fileBase64.replace(/^data:application\/pdf;base64,/, "");
@@ -417,18 +418,23 @@ export const appRouter = router({
     }),
     receivePurchaseOrder: protectedProcedure.input(purchaseReceiptInput).mutation(({ ctx, input }) =>
       db.receivePurchaseOrder(ctx.user.id, input.orderId, input.receipts)),
+    updatePurchaseOrderStatus: protectedProcedure.input(statusInput.extend({ status: z.enum(["rascunho", "pendente", "aprovado", "parcial", "recebido", "cancelado"]) })).mutation(({ ctx, input }) => db.updatePurchaseOrderStatus(ctx.user.id, input.id, input.status)),
     qualityInspections: protectedProcedure.query(({ ctx }) => db.listQualityInspections(ctx.user.id)),
     createQualityInspection: protectedProcedure.input(qualityInput).mutation(({ ctx, input }) =>
       db.insertQualityInspection({ userId: ctx.user.id, ...input, productId: input.productId ?? null, lot: input.lot ?? null, sampleSize: input.sampleSize ?? null, rejectedQuantity: input.rejectedQuantity ?? null, criteria: input.criteria ?? null, result: input.result ?? null })),
+    updateQualityInspectionStatus: protectedProcedure.input(statusInput.extend({ status: z.enum(["pendente", "aprovado", "reprovado", "bloqueado"]) })).mutation(({ ctx, input }) => db.updateQualityInspectionStatus(ctx.user.id, input.id, input.status)),
     maintenanceRecords: protectedProcedure.query(({ ctx }) => db.listMaintenanceRecords(ctx.user.id)),
     createMaintenanceRecord: protectedProcedure.input(maintenanceInput).mutation(({ ctx, input }) =>
       db.insertMaintenanceRecord({ userId: ctx.user.id, equipmentId: input.equipmentId, type: input.type, priority: input.priority, description: input.description, scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null, costAmount: input.costAmount })),
+    updateMaintenanceStatus: protectedProcedure.input(statusInput.extend({ status: z.enum(["aberta", "em_execucao", "concluida", "cancelada"]) })).mutation(({ ctx, input }) => db.updateMaintenanceStatus(ctx.user.id, input.id, input.status)),
     financeEntries: protectedProcedure.query(({ ctx }) => db.listFinanceEntries(ctx.user.id)),
     createFinanceEntry: protectedProcedure.input(financeInput).mutation(({ ctx, input }) =>
       db.insertFinanceEntry({ userId: ctx.user.id, type: input.type, description: input.description, amount: input.amount, dueAt: new Date(input.dueAt), sourceType: input.sourceType ?? null, sourceId: input.sourceId ?? null })),
+    updateFinanceStatus: protectedProcedure.input(statusInput.extend({ status: z.enum(["aberto", "pago", "vencido", "cancelado"]) })).mutation(({ ctx, input }) => db.updateFinanceStatus(ctx.user.id, input.id, input.status)),
     salesOrders: protectedProcedure.query(({ ctx }) => db.listSalesOrders(ctx.user.id)),
     createSalesOrder: protectedProcedure.input(salesOrderInput).mutation(({ ctx, input }) =>
       db.insertSalesOrder({ userId: ctx.user.id, number: input.number, customerId: input.customerId ?? null, totalAmount: input.totalAmount, promisedAt: input.promisedAt ? new Date(input.promisedAt) : null, notes: input.notes ?? null })),
+    updateSalesOrderStatus: protectedProcedure.input(statusInput.extend({ status: z.enum(["rascunho", "confirmado", "separacao", "expedido", "entregue", "cancelado"]) })).mutation(({ ctx, input }) => db.updateSalesOrderStatus(ctx.user.id, input.id, input.status)),
     billsOfMaterials: protectedProcedure.query(({ ctx }) => db.listBillsOfMaterials(ctx.user.id)),
     createBillOfMaterials: protectedProcedure.input(bomInput).mutation(({ ctx, input }) =>
       db.insertBillOfMaterials(
@@ -440,6 +446,7 @@ export const appRouter = router({
       db.insertProductionOrder({ userId: ctx.user.id, number: input.number, productId: input.productId, billOfMaterialsId: input.billOfMaterialsId ?? null, plannedQuantity: input.plannedQuantity, plannedStartAt: input.plannedStartAt ? new Date(input.plannedStartAt) : null, plannedEndAt: input.plannedEndAt ? new Date(input.plannedEndAt) : null, notes: input.notes ?? null })),
     completeProductionOrder: protectedProcedure.input(completeProductionInput).mutation(({ ctx, input }) =>
       db.completeProductionOrder(ctx.user.id, input.orderId, input.producedQuantity, input.rejectedQuantity)),
+    updateProductionOrderStatus: protectedProcedure.input(statusInput.extend({ status: z.enum(["planejada", "reservada", "em_producao", "pausada", "concluida", "cancelada"]) })).mutation(({ ctx, input }) => db.updateProductionOrderStatus(ctx.user.id, input.id, input.status)),
     costEntries: protectedProcedure.query(({ ctx }) => db.listCostEntries(ctx.user.id)),
     createCostEntry: protectedProcedure.input(costEntryInput).mutation(({ ctx, input }) =>
       db.insertCostEntry({ userId: ctx.user.id, productionOrderId: input.productionOrderId ?? null, productId: input.productId ?? null, category: input.category, description: input.description, amount: input.amount, occurredAt: input.occurredAt ? new Date(input.occurredAt) : new Date() })),

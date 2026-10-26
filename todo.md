@@ -145,5 +145,6 @@
 - [x] Implementar conclusão de ordens com consumo calculado pela ficha técnica, perdas previstas e entrada de produtos acabados.
 - [x] Implementar transições de recebimento/conclusão com status persistidos e eventos de auditoria.
 - [x] Expor produção, custos e auditoria na interface industrial.
+- [x] Expor transições de status protegidas para compras, qualidade, manutenção, financeiro, vendas e produção, com eventos de auditoria.
 - [ ] Implementar alterações gerais de status, edição, exclusão auditada e permissões granulares por operação.
 - [ ] Implementar dashboards e relatórios específicos de cada domínio.
