@@ -40,6 +40,13 @@ import {
   InsertCostEntry,
   auditEvents,
   InsertAuditEvent,
+  productPrices,
+  supplies,
+  supplyConsumptions,
+  customerLocations,
+  masterUnits,
+  masterCategories,
+  storageLocations,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
@@ -578,3 +585,23 @@ export async function updateProductionOrderStatus(userId: number, id: number, st
   await db.insert(auditEvents).values({ userId, action: "status_change", entityType: "production_order", entityId: id, details: JSON.stringify({ status }) });
   return { success: true };
 }
+
+
+// Adapter ZIP: todas as operações filtram userId; o chamador expõe estes métodos sob uploaded.
+export async function listProductPrices(userId: number) { const db = await getDb(); if (!db) return []; return db.select().from(productPrices).where(eq(productPrices.userId, userId)).orderBy(desc(productPrices.vigenteDesde)); }
+export async function createProductPrice(userId: number, value: { tipoPlaca: string; custoCompraCentavos: number; precoVendaCentavos: number; vigenteDesde?: string; observacao?: string | null }) { const db = await getDb(); if (!db) throw new Error("Database not available"); const r = await db.insert(productPrices).values({ userId, ...value, vigenteDesde: value.vigenteDesde ? new Date(value.vigenteDesde) : new Date(), observacao: value.observacao ?? null }); return { success: true, id: insertedId(r) }; }
+export async function deleteProductPrice(id: number, userId: number) { const db = await getDb(); if (!db) throw new Error("Database not available"); await db.delete(productPrices).where(and(eq(productPrices.id, id), eq(productPrices.userId, userId))); return { success: true }; }
+export async function listSupplies(userId: number) { const db = await getDb(); if (!db) return []; return db.select().from(supplies).where(eq(supplies.userId, userId)).orderBy(supplies.nome); }
+export async function createSupply(userId: number, value: { nome: string; unidade: string; custoUnitarioCentavos: number; observacao?: string | null }) { const db = await getDb(); if (!db) throw new Error("Database not available"); const r = await db.insert(supplies).values({ userId, ...value, ativo: 1, observacao: value.observacao ?? null }); return { success: true, id: insertedId(r) }; }
+export async function updateSupply(id: number, userId: number, ativo: boolean) { const db = await getDb(); if (!db) throw new Error("Database not available"); await db.update(supplies).set({ ativo: ativo ? 1 : 0 }).where(and(eq(supplies.id, id), eq(supplies.userId, userId))); return { success: true }; }
+export async function deleteSupply(id: number, userId: number) { const db = await getDb(); if (!db) throw new Error("Database not available"); await db.delete(supplies).where(and(eq(supplies.id, id), eq(supplies.userId, userId))); return { success: true }; }
+export async function listSupplyConsumptions(userId: number) { const db = await getDb(); if (!db) return []; return db.select().from(supplyConsumptions).where(eq(supplyConsumptions.userId, userId)).orderBy(desc(supplyConsumptions.referenciaEm)); }
+export async function createSupplyConsumption(userId: number, value: { supplyId: number; periodicidade: "diaria" | "semanal" | "por_placas"; quantidade: number; custoUnitarioCentavos: number; placasProduzidas?: number | null; referenciaEm?: string; observacao?: string | null }) { const db = await getDb(); if (!db) throw new Error("Database not available"); return db.transaction(async tx => { const owner = await tx.select({ id: supplies.id }).from(supplies).where(and(eq(supplies.id, value.supplyId), eq(supplies.userId, userId))).limit(1); if (!owner.length) throw new Error("Insumo não encontrado"); const r = await tx.insert(supplyConsumptions).values({ userId, supplyId: value.supplyId, periodicidade: value.periodicidade, quantidade: String(value.quantidade), custoUnitarioCentavos: value.custoUnitarioCentavos, placasProduzidas: value.placasProduzidas ?? null, referenciaEm: value.referenciaEm ? new Date(value.referenciaEm) : new Date(), observacao: value.observacao ?? null }); return { success: true, id: insertedId(r) }; }); }
+export async function deleteSupplyConsumption(id: number, userId: number) { const db = await getDb(); if (!db) throw new Error("Database not available"); await db.delete(supplyConsumptions).where(and(eq(supplyConsumptions.id, id), eq(supplyConsumptions.userId, userId))); return { success: true }; }
+export async function listCustomerLocations(userId: number) { const db = await getDb(); if (!db) return []; return db.select().from(customerLocations).where(eq(customerLocations.userId, userId)).orderBy(customerLocations.nome); }
+export async function createCustomerLocation(userId: number, value: { nome: string; cep?: string | null; cidade?: string | null; uf?: string | null }) { const db = await getDb(); if (!db) throw new Error("Database not available"); const r = await db.insert(customerLocations).values({ userId, ...value, cep: value.cep ?? null, cidade: value.cidade ?? null, uf: value.uf ?? null }); return { success: true, id: insertedId(r) }; }
+export async function deleteCustomerLocation(id: number, userId: number) { const db = await getDb(); if (!db) throw new Error("Database not available"); await db.delete(customerLocations).where(and(eq(customerLocations.id, id), eq(customerLocations.userId, userId))); return { success: true }; }
+export async function createMasterUnit(userId: number, value: { codigo: string; nome: string; casasDecimais: number }) { const db = await getDb(); if (!db) throw new Error("Database not available"); const r = await db.insert(masterUnits).values({ userId, ...value, ativo: 1 }); return { success: true, id: insertedId(r) }; }
+export async function createMasterCategory(userId: number, nome: string) { const db = await getDb(); if (!db) throw new Error("Database not available"); const r = await db.insert(masterCategories).values({ userId, nome, ativo: 1 }); return { success: true, id: insertedId(r) }; }
+export async function createStorageLocation(userId: number, value: { nome: string; tipo: string }) { const db = await getDb(); if (!db) throw new Error("Database not available"); const r = await db.insert(storageLocations).values({ userId, ...value, ativo: 1 }); return { success: true, id: insertedId(r) }; }
+export async function getMasterData(userId: number) { const db = await getDb(); if (!db) return { units: [], categories: [], locations: [] }; return { units: await db.select().from(masterUnits).where(eq(masterUnits.userId, userId)), categories: await db.select().from(masterCategories).where(eq(masterCategories.userId, userId)), locations: await db.select().from(storageLocations).where(eq(storageLocations.userId, userId)) }; }

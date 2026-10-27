@@ -37,6 +37,7 @@ import {
   analisarSazonalidade,
   criarMatrizClienteTipo,
 } from "./analytics";
+import { uploadedRouter } from "./zipFeatures";
 
 const productionInput = z.object({
   romaneio: z.string().trim().max(64).optional().nullable(),
@@ -112,6 +113,7 @@ function decodePdf(fileBase64: string) {
 
 export const appRouter = router({
   system: systemRouter,
+  uploaded: uploadedRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
