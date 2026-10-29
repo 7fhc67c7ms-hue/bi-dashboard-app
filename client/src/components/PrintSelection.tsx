@@ -11,6 +11,7 @@ type SelectionRect = {
 };
 
 const PRINT_SELECTED = "data-print-selected";
+const PRINT_SHEET_ID = "print-selection-sheet";
 
 function getRectFromPoints(
   startX: number,
@@ -49,6 +50,59 @@ function clearSelectedBlocks() {
     });
 }
 
+function createSelectionPrintSheet() {
+  document.getElementById(PRINT_SHEET_ID)?.remove();
+  const selected = Array.from(
+    document.querySelectorAll<HTMLElement>(`[${PRINT_SELECTED}="true"]`)
+  );
+  if (selected.length === 0) return false;
+
+  const sheet = document.createElement("main");
+  sheet.id = PRINT_SHEET_ID;
+  sheet.setAttribute("data-print-root", "");
+  sheet.setAttribute("aria-label", "Conteúdo selecionado para impressão");
+
+  selected.forEach(element => {
+    const item = document.createElement("section");
+    item.className = "print-selection-item";
+    const clone = element.cloneNode(true) as HTMLElement;
+    clone.removeAttribute(PRINT_SELECTED);
+    clone.removeAttribute("data-print-selection-ancestor");
+    clone
+      .querySelectorAll("[data-print-ui]")
+      .forEach(control => control.remove());
+    clone
+      .querySelectorAll<HTMLElement>(
+        `[${PRINT_SELECTED}], [data-print-selection-ancestor]`
+      )
+      .forEach(nested => {
+        nested.removeAttribute(PRINT_SELECTED);
+        nested.removeAttribute("data-print-selection-ancestor");
+      });
+
+    const sourceCanvases = Array.from(element.querySelectorAll("canvas"));
+    const clonedCanvases = Array.from(clone.querySelectorAll("canvas"));
+    sourceCanvases.forEach((canvas, index) => {
+      const copy = clonedCanvases[index];
+      if (!copy) return;
+      try {
+        const image = document.createElement("img");
+        image.src = canvas.toDataURL("image/png");
+        image.alt = "Gráfico";
+        image.style.maxWidth = "100%";
+        copy.replaceWith(image);
+      } catch {
+        // Preserve the selected content if a cross-origin canvas cannot be copied.
+      }
+    });
+    item.append(clone);
+    sheet.append(item);
+  });
+
+  document.body.append(sheet);
+  return true;
+}
+
 function selectBlocks(rect: SelectionRect) {
   clearSelectedBlocks();
   const candidates = Array.from(
@@ -59,11 +113,14 @@ function selectBlocks(rect: SelectionRect) {
       const bounds = element.getBoundingClientRect();
       if (bounds.width < 4 || bounds.height < 4) return false;
       const intersection = getIntersectionArea(bounds, rect);
+      const centerX = bounds.left + bounds.width / 2;
+      const centerY = bounds.top + bounds.height / 2;
       return (
-        intersection > 0 &&
-        intersection /
-          Math.min(bounds.width * bounds.height, rect.width * rect.height) >=
-          0.12
+        centerX >= rect.left &&
+        centerX <= rect.left + rect.width &&
+        centerY >= rect.top &&
+        centerY <= rect.top + rect.height &&
+        intersection / (bounds.width * bounds.height) >= 0.5
       );
     });
 
@@ -103,6 +160,7 @@ export default function PrintSelectionController() {
   );
 
   const requestPrint = useCallback(() => {
+    if (selectedCount > 0 && !createSelectionPrintSheet()) return;
     document.body.dataset.printScope = selectedCount > 0 ? "selection" : "page";
     window.setTimeout(() => window.print(), 0);
   }, [selectedCount]);
@@ -121,17 +179,19 @@ export default function PrintSelectionController() {
     };
     const handleAfterPrint = () => {
       delete document.body.dataset.printScope;
+      document.getElementById(PRINT_SHEET_ID)?.remove();
     };
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("afterprint", handleAfterPrint);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("afterprint", handleAfterPrint);
+      document.getElementById(PRINT_SHEET_ID)?.remove();
     };
   }, [requestPrint, selectionMode]);
 
   const selectionLabel = useMemo(() => {
-    if (selectionMode) return "Arraste sobre os blocos que deseja imprimir";
+    if (selectionMode) return "Marque os blocos que deseja imprimir";
     if (selectedCount > 0) return `${selectedCount} bloco(s) selecionado(s)`;
     return "Ctrl+P imprime a página atual";
   }, [selectedCount, selectionMode]);
@@ -264,7 +324,7 @@ export default function PrintSelectionController() {
             />
           )}
           <div className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-lg">
-            Arraste para selecionar uma área de impressão
+            Arraste para marcar os blocos que deseja imprimir
           </div>
         </div>
       )}

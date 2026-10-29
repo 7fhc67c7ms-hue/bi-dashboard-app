@@ -182,6 +182,10 @@
 }
 
 
+#print-selection-sheet {
+  display: none;
+}
+
 @media print {
   @page {
     margin: 10mm;
@@ -233,13 +237,19 @@
     background: #ffffff !important;
   }
 
-  body[data-print-scope="selection"] [data-print-block]:not([data-print-selected="true"]):not([data-print-selection-ancestor="true"]) {
+  body[data-print-scope="selection"] > *:not(#print-selection-sheet) {
     display: none !important;
   }
 
-  body[data-print-scope="selection"] [data-print-selected="true"] {
+  body[data-print-scope="selection"] > #print-selection-sheet {
+    display: block !important;
+    width: 100%;
+  }
+
+  .print-selection-item {
     break-inside: avoid;
     page-break-inside: avoid;
+    margin-bottom: 8mm;
   }
 
   [data-print-root] .bg-background,
