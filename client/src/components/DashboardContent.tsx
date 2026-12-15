@@ -480,7 +480,7 @@ export default function DashboardContent({ user }: DashboardContentProps) {
         <div data-print-ui className="mb-8 flex flex-wrap gap-2 rounded-xl border border-border/70 bg-card p-2 shadow-sm" aria-label="Módulos do sistema">
           <Button variant={activeModule === "PRODUCAO" ? "default" : "ghost"} onClick={() => setActiveModule("PRODUCAO")}>Controle principal de produção</Button>
           <Button variant={activeModule === "ESTOQUE" ? "default" : "ghost"} onClick={() => setActiveModule("ESTOQUE")}>Controle de estoque</Button>
-          <Button variant={activeModule === "CLIENTE" ? "default" : "ghost"} onClick={() => setActiveModule("CLIENTE")}>Análise por cliente</Button>
+          <Button variant={activeModule === "CLIENTE" ? "default" : "ghost"} onClick={() => setActiveModule("CLIENTE")}>Clientes, romaneios e prazos</Button>
           <Button variant={activeModule === "INDUSTRIAL" ? "default" : "ghost"} onClick={() => setActiveModule("INDUSTRIAL")}>Gestão industrial</Button>
         </div>
 

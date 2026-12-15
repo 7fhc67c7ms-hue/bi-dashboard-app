@@ -10,6 +10,8 @@ Na visão geral, selecione **Importar PDF**. Arraste um romaneio para a área tr
 
 Clique em **Importar PDF** e aguarde. A IA interpreta as colunas ROMANEIO, OBS, CLIENTE, TIPO DE PLACA, QTD e MÊS, incluindo cabeçalhos equivalentes e números no padrão brasileiro. O ficheiro é guardado no armazenamento seguro e o hash evita que o mesmo PDF seja importado duas vezes.
 
+Quando o documento contiver informação individual, a importação também separa automaticamente cada romaneio e guarda o destinatário, a data de envio, a lista de falecidos, o tipo/medida da placa, a data de cadastro e o prazo encontrado. Os registos individuais ficam associados ao romaneio e ao cliente sem substituir os dados agregados legados.
+
 ## 3. Interpretar o resultado
 
 A mensagem de conclusão informa quantos registros foram inseridos, quantas linhas foram rejeitadas e quantos romaneios duplicados foram evitados. Uma linha pode ser rejeitada quando falta cliente, modelo, mês válido ou quantidade positiva. Use o histórico de importações para consultar o resultado mais tarde.
@@ -26,11 +28,19 @@ O seletor de meses aceita um ou vários meses. Os filtros adicionais permitem es
 
 Os KPIs exibem produção total, pedidos, média por pedido e produto estrela. As métricas avançadas mostram clientes ativos, diversidade do mix, concentração dos cinco maiores clientes, evolução mensal e qualidade agregada das importações. Uma concentração elevada indica dependência comercial e deve ser acompanhada como risco.
 
-## 7. Exportar
+## 7. Analisar clientes, romaneios e prazos
+
+Abra **Clientes, romaneios e prazos** para consultar as duas perspectivas do dashboard. Em **Desempenho por cliente**, selecione qualquer cliente para ver o último envio, o histórico de romaneios, a quantidade de placas, os falecidos identificados e o tempo entre cadastro e envio. A média do romaneio considera apenas os registos individuais efetivamente relacionados com aquele envio; a data de importação do PDF não entra nos cálculos.
+
+Em **Acompanhamento individual**, use os filtros de mês, ano e intervalo de datas, ou pesquise sem selecionar cliente para ver todos os falecidos. Cada linha mostra nome, cliente, data de cadastro, prazo, data limite, dias transcorridos, dias restantes, envio, romaneio e situação. O prazo é independente por falecido e começa na data de cadastro; outro romaneio do mesmo cliente não reinicia esse contador. Registos enviados, atrasados, próximos do vencimento e aguardando envio são apresentados separadamente.
+
+Se o cliente da produção não coincidir com o destinatário do romaneio, o sistema assinala uma divergência para conferência. Confirme a associação com base no nome, cliente e demais dados do documento antes de corrigir qualquer informação; a importação não atualiza automaticamente um cliente divergente.
+
+## 8. Exportar
 
 Use **Exportar CSV** para baixar os registros filtrados e abrir no Excel. Use **Relatório operacional** para baixar uma página HTML resumida com período, KPIs, produção por cliente e notas de concentração. O relatório pode ser impresso pelo navegador ou convertido em PDF localmente quando necessário.
 
-## 8. Consultar mercado
+## 9. Consultar mercado
 
 A secção **Inteligência de mercado** resume sinais observados em fornecedores públicos: variedade de formatos, memorial digital, programas de revenda, atendimento por WhatsApp, envio nacional e pressão de marketplaces. As fontes e limitações estão detalhadas em `market_analysis.md`.
 

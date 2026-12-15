@@ -11,7 +11,7 @@ import { z } from "zod";
 import * as db from "./db";
 import { invokeLLM, type Message as LLMMessage } from "./_core/llm";
 import { analisarEstoque, calcularSaldoAposMovimento } from "./stock";
-import { analisarProducaoCliente } from "./clientAnalysis";
+import { analisarDesempenhoCliente, analisarPrazosIndividuais } from "./shipmentAnalysis";
 import {
   agruparPorMes,
   agruparPorMesOrdenado,
@@ -65,6 +65,21 @@ const analyticsInput = z.object({
   categoria: z.enum(["TODOS", "OBRAS", "COMUNS"]).default("TODOS"),
   periodoA: periodSelectionInput.optional(),
   periodoB: periodSelectionInput.optional(),
+});
+const shipmentTrackingFilters = z.object({
+  cliente: z.string().trim().min(1).max(255),
+  mes: z.string().trim().max(32).optional(),
+  ano: z.number().int().min(2000).max(2100).optional(),
+  dataInicio: z.string().trim().optional(),
+  dataFim: z.string().trim().optional(),
+});
+const deadlineTrackingFilters = z.object({
+  busca: z.string().trim().max(255).optional(),
+  situacao: z.enum(["TODOS", "ENVIADO", "ATRASADO", "PROXIMO_VENCIMENTO", "AGUARDANDO_ENVIO", "SEM_DATA_CADASTRO"]).optional(),
+  mes: z.string().trim().max(32).optional(),
+  ano: z.number().int().min(2000).max(2100).optional(),
+  dataInicio: z.string().trim().optional(),
+  dataFim: z.string().trim().optional(),
 });
 const stockMovementInput = z.object({
   tipoPlaca: z.string().trim().min(1).max(255),
@@ -298,10 +313,41 @@ export const appRouter = router({
       }),
 
     getClientProductionAnalysis: protectedProcedure
-      .input(z.object({ cliente: z.string().trim().min(1).max(255) }))
+      .input(shipmentTrackingFilters)
       .query(async ({ ctx, input }) => {
-        const producao = await db.getProductionDataByUser(ctx.user.id);
-        return analisarProducaoCliente(producao, input.cliente);
+        const [producao, romaneios, falecidos] = await Promise.all([
+          db.getProductionDataByUser(ctx.user.id),
+          db.getProductionRomaneiosByUser(ctx.user.id),
+          db.getDeceasedProductionRecordsByUser(ctx.user.id),
+        ]);
+        const analysis = analisarDesempenhoCliente({
+          cliente: input.cliente,
+          manifests: romaneios,
+          records: falecidos,
+          production: producao,
+          filtros: input,
+        });
+        return {
+          ...analysis,
+          anosDisponiveis: Array.from(new Set([
+            ...producao.map(item => item.ano),
+            ...romaneios.flatMap(item => item.periodoAno ? [item.periodoAno] : []),
+          ])).sort((a, b) => a - b),
+          mesesDisponiveis: Array.from(new Set([
+            ...producao.map(item => item.mes),
+            ...romaneios.flatMap(item => item.periodoMes ? [item.periodoMes] : []),
+          ])).sort(),
+        };
+      }),
+
+    getIndividualDeadlineAnalysis: protectedProcedure
+      .input(deadlineTrackingFilters.optional())
+      .query(async ({ ctx, input }) => {
+        const [romaneios, falecidos] = await Promise.all([
+          db.getProductionRomaneiosByUser(ctx.user.id),
+          db.getDeceasedProductionRecordsByUser(ctx.user.id),
+        ]);
+        return analisarPrazosIndividuais({ records: falecidos, manifests: romaneios, filtros: input ?? {} });
       }),
 
     listStockMovements: protectedProcedure.query(({ ctx }) =>
@@ -406,6 +452,11 @@ export const appRouter = router({
               pdfFileName: input.fileName,
             }))
           );
+          const tracking = await db.insertProductionTrackingData({
+            userId: ctx.user.id,
+            uploadId,
+            rows: extracted,
+          });
           await db.updateProductionUpload(uploadId, ctx.user.id, {
             status: "completed",
             rowsExtracted: extracted.length,
@@ -419,6 +470,9 @@ export const appRouter = router({
             registrosInseridos: extracted.length,
             linhasRejeitadas: extraction.linhasRejeitadas,
             duplicadosEvitados: extraction.duplicadosEvitados,
+            romaneiosIdentificados: tracking.romaneios,
+            falecidosIdentificados: tracking.falecidos,
+            divergenciasParaConferencia: tracking.divergencias,
             pdfUrl: url,
           };
         } catch (error) {

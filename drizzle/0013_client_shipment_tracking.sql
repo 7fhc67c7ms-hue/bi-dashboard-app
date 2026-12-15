@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS `production_romaneios` (
+  `id` int AUTO_INCREMENT NOT NULL,
+  `userId` int NOT NULL,
+  `uploadId` int,
+  `numero` varchar(64) NOT NULL,
+  `clienteDestinatario` varchar(255) NOT NULL,
+  `periodoMes` varchar(32),
+  `periodoAno` int,
+  `dataEnvio` timestamp NULL,
+  `status` enum('identificado','conferencia') NOT NULL DEFAULT 'identificado',
+  `observacao` text,
+  `createdAt` timestamp NOT NULL DEFAULT (now()),
+  `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT `production_romaneios_id` PRIMARY KEY(`id`),
+  CONSTRAINT `production_romaneios_user_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,
+  CONSTRAINT `production_romaneios_upload_fk` FOREIGN KEY (`uploadId`) REFERENCES `production_uploads`(`id`) ON DELETE set null ON UPDATE no action
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS `deceased_production_records` (
+  `id` int AUTO_INCREMENT NOT NULL,
+  `userId` int NOT NULL,
+  `romaneioId` int NOT NULL,
+  `productionDataId` int,
+  `nomeFalecido` varchar(255) NOT NULL,
+  `clienteProducao` varchar(255),
+  `tipoPlaca` varchar(255),
+  `medidaPlaca` varchar(128),
+  `dataCadastro` timestamp NULL,
+  `dataEnvio` timestamp NULL,
+  `prazoDias` int NOT NULL DEFAULT 30,
+  `dataLimite` timestamp NULL,
+  `quantidadePlacas` int NOT NULL DEFAULT 1,
+  `vinculoStatus` enum('confirmado','conferencia','sem_dados') NOT NULL DEFAULT 'confirmado',
+  `divergenciaCliente` int NOT NULL DEFAULT 0,
+  `createdAt` timestamp NOT NULL DEFAULT (now()),
+  `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT `deceased_production_records_id` PRIMARY KEY(`id`),
+  CONSTRAINT `deceased_production_records_user_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,
+  CONSTRAINT `deceased_production_records_manifest_fk` FOREIGN KEY (`romaneioId`) REFERENCES `production_romaneios`(`id`) ON DELETE cascade ON UPDATE no action,
+  CONSTRAINT `deceased_production_records_production_fk` FOREIGN KEY (`productionDataId`) REFERENCES `production_data`(`id`) ON DELETE set null ON UPDATE no action
+);

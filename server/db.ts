@@ -7,6 +7,9 @@ import {
   User,
   productionData,
   productionUploads,
+  productionRomaneios,
+  deceasedProductionRecords,
+  InsertDeceasedProductionRecord,
   stockMovements,
   InsertStockMovement,
   users,
@@ -264,6 +267,107 @@ export async function insertManyProductionData(data: InsertProductionData[]) {
   if (data.length === 0) return;
   await db.transaction(async (tx) => {
     await tx.insert(productionData).values(data);
+  });
+}
+
+export async function getProductionRomaneiosByUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(productionRomaneios)
+    .where(eq(productionRomaneios.userId, userId))
+    .orderBy(desc(productionRomaneios.dataEnvio), desc(productionRomaneios.id));
+}
+
+export async function getDeceasedProductionRecordsByUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(deceasedProductionRecords)
+    .where(eq(deceasedProductionRecords.userId, userId))
+    .orderBy(desc(deceasedProductionRecords.dataCadastro), desc(deceasedProductionRecords.id));
+}
+
+export async function insertProductionTrackingData(input: {
+  userId: number;
+  uploadId: number;
+  rows: Array<{
+    romaneio?: string;
+    cliente: string;
+    clienteDestinatario?: string;
+    nomeFalecido?: string;
+    tipoPlaca: string;
+    medidaPlaca?: string;
+    mes: string;
+    ano?: number;
+    quantidade: number;
+    dataCadastro?: string;
+    dataEnvio?: string;
+    prazoDias?: number;
+  }>;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const rowsWithManifest = input.rows.filter(row => row.romaneio);
+  if (!rowsWithManifest.length) return { romaneios: 0, falecidos: 0, divergencias: 0 };
+
+  const productionRows = await db.select().from(productionData)
+    .where(and(eq(productionData.userId, input.userId), eq(productionData.uploadId, input.uploadId)));
+  return db.transaction(async tx => {
+    const manifestIds = new Map<string, number>();
+    let divergencias = 0;
+    let falecidos = 0;
+    for (const row of rowsWithManifest) {
+      const clienteDestinatario = row.clienteDestinatario || row.cliente;
+      const manifestKey = [row.romaneio, clienteDestinatario, row.ano ?? "", row.mes, row.dataEnvio ?? ""].join("|");
+      let romaneioId = manifestIds.get(manifestKey);
+      const hasDivergence = Boolean(row.clienteDestinatario && row.clienteDestinatario.trim() !== row.cliente.trim());
+      if (!romaneioId) {
+        const manifestResult = await tx.insert(productionRomaneios).values({
+          userId: input.userId,
+          uploadId: input.uploadId,
+          numero: row.romaneio!,
+          clienteDestinatario,
+          periodoMes: row.mes,
+          periodoAno: row.ano ?? null,
+          dataEnvio: row.dataEnvio ? new Date(row.dataEnvio) : null,
+          status: hasDivergence ? "conferencia" : "identificado",
+          observacao: hasDivergence ? `Divergência: produção identificou «${row.cliente}» e o romaneio indica «${clienteDestinatario}».` : null,
+        });
+        romaneioId = Number((manifestResult as any)[0]?.insertId ?? 0);
+        manifestIds.set(manifestKey, romaneioId);
+      }
+      if (hasDivergence) divergencias++;
+      if (!row.nomeFalecido) continue;
+      const matchingProduction = productionRows.find(production =>
+        production.romaneio === row.romaneio &&
+        production.cliente === row.cliente &&
+        production.tipoPlaca === row.tipoPlaca &&
+        production.ano === (row.ano ?? production.ano) &&
+        production.mes === row.mes
+      );
+      const prazoDias = row.prazoDias ?? 30;
+      const dataCadastro = row.dataCadastro ? new Date(row.dataCadastro) : null;
+      const dataEnvio = row.dataEnvio ? new Date(row.dataEnvio) : null;
+      const dataLimite = dataCadastro ? new Date(dataCadastro.getTime() + prazoDias * 24 * 60 * 60 * 1000) : null;
+      const record: InsertDeceasedProductionRecord = {
+        userId: input.userId,
+        romaneioId,
+        productionDataId: hasDivergence ? null : matchingProduction?.id ?? null,
+        nomeFalecido: row.nomeFalecido,
+        clienteProducao: row.cliente,
+        tipoPlaca: row.tipoPlaca || null,
+        medidaPlaca: row.medidaPlaca || null,
+        dataCadastro,
+        dataEnvio,
+        prazoDias,
+        dataLimite,
+        quantidadePlacas: Math.max(1, row.quantidade),
+        vinculoStatus: hasDivergence ? "conferencia" : (matchingProduction ? "confirmado" : "sem_dados"),
+        divergenciaCliente: hasDivergence ? 1 : 0,
+      };
+      await tx.insert(deceasedProductionRecords).values(record);
+      falecidos++;
+    }
+    return { romaneios: manifestIds.size, falecidos, divergencias };
   });
 }
 

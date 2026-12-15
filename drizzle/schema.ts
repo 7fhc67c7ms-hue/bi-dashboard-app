@@ -64,6 +64,48 @@ export type InsertProductionUpload = typeof productionUploads.$inferInsert;
 export type ProductionData = typeof productionData.$inferSelect;
 export type InsertProductionData = typeof productionData.$inferInsert;
 
+/** Romaneios estruturados para acompanhar expedição sem depender da data de importação do PDF. */
+export const productionRomaneios = mysqlTable("production_romaneios", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  uploadId: int("uploadId").references(() => productionUploads.id),
+  numero: varchar("numero", { length: 64 }).notNull(),
+  clienteDestinatario: varchar("clienteDestinatario", { length: 255 }).notNull(),
+  periodoMes: varchar("periodoMes", { length: 32 }),
+  periodoAno: int("periodoAno"),
+  dataEnvio: timestamp("dataEnvio"),
+  status: mysqlEnum("status", ["identificado", "conferencia"]).default("identificado").notNull(),
+  observacao: text("observacao"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+/** Uma linha individual por falecido/placa, com prazo independente do cliente. */
+export const deceasedProductionRecords = mysqlTable("deceased_production_records", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id),
+  romaneioId: int("romaneioId").notNull().references(() => productionRomaneios.id),
+  productionDataId: int("productionDataId").references(() => productionData.id),
+  nomeFalecido: varchar("nomeFalecido", { length: 255 }).notNull(),
+  clienteProducao: varchar("clienteProducao", { length: 255 }),
+  tipoPlaca: varchar("tipoPlaca", { length: 255 }),
+  medidaPlaca: varchar("medidaPlaca", { length: 128 }),
+  dataCadastro: timestamp("dataCadastro"),
+  dataEnvio: timestamp("dataEnvio"),
+  prazoDias: int("prazoDias").default(30).notNull(),
+  dataLimite: timestamp("dataLimite"),
+  quantidadePlacas: int("quantidadePlacas").default(1).notNull(),
+  vinculoStatus: mysqlEnum("vinculoStatus", ["confirmado", "conferencia", "sem_dados"]).default("confirmado").notNull(),
+  divergenciaCliente: int("divergenciaCliente").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ProductionRomaneio = typeof productionRomaneios.$inferSelect;
+export type InsertProductionRomaneio = typeof productionRomaneios.$inferInsert;
+export type DeceasedProductionRecord = typeof deceasedProductionRecords.$inferSelect;
+export type InsertDeceasedProductionRecord = typeof deceasedProductionRecords.$inferInsert;
+
 /** Movimentos independentes do estoque físico, sem alterar a produção importada. */
 export const stockMovements = mysqlTable("stock_movements", {
   id: int("id").autoincrement().primaryKey(),

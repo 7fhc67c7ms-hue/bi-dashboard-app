@@ -55,6 +55,32 @@ describe("PDF Extraction Functions", () => {
       expect(result.duplicadosEvitados).toBe(0);
     });
 
+    it("deve preservar o vínculo individual e normalizar datas brasileiras", () => {
+      const result = normalizarRegistrosExtraidos([{
+        ROMANEIO: "R-9",
+        CLIENTE: "PRODUÇÃO A",
+        "CLIENTE DESTINATÁRIO": "DESTINATÁRIO B",
+        "NOME FALECIDO": "Maria de Souza",
+        "TIPO DE PLACA": "RETANGULAR",
+        MEDIDA: "8x20",
+        QTD: 1,
+        MES: "junho",
+        ANO: 2026,
+        "DATA DE CADASTRO": "05/06/2026",
+        "DATA DE ENVIO": "15/06/2026",
+        PRAZO: 30,
+      }]);
+      expect(result.dados[0]).toMatchObject({
+        cliente: "PRODUÇÃO A",
+        clienteDestinatario: "DESTINATÁRIO B",
+        nomeFalecido: "Maria de Souza",
+        medidaPlaca: "8x20",
+        prazoDias: 30,
+        dataCadastro: "2026-06-05T00:00:00.000Z",
+        dataEnvio: "2026-06-15T00:00:00.000Z",
+      });
+    });
+
     it("deve falhar quando a resposta não é um array", () => {
       expect(() => normalizarRegistrosExtraidos({ cliente: "A" })).toThrow("não é um array");
     });
