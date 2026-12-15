@@ -1,0 +1,7 @@
+{
+  "routes": [
+    { "path": "/", "title": "BI Produção" },
+    { "path": "/dashboard", "title": "Dashboard de produção" },
+    { "path": "/404", "title": "Página não encontrada" }
+  ]
+}
