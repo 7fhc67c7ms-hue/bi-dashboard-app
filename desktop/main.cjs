@@ -12,7 +12,7 @@ function readDashboardUrl() {
   } catch (error) {
     console.warn('[Desktop] Could not read dashboard-config.json:', error.message);
   }
-  return 'https://biprodash-ndcmceux.manus.space';
+  return 'https://bidashnew-qxxrewgl.manus.space';
 }
 
 const DASHBOARD_URL = readDashboardUrl();

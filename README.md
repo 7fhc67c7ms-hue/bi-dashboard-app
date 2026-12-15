@@ -87,7 +87,7 @@ Os executáveis `.exe` são artefactos de release, não código-fonte; mantenha-
 
 ## Instalar como aplicação (PWA)
 
-O endereço HTTPS oficial verificado é **https://bidashweb-wamckvfr.manus.space/dashboard**; use exatamente este endereço no PC e no iPhone. O site serve o Web App Manifest, os ícones e o service worker necessários à instalação. No Windows, abra-o no Chrome ou Edge, inicie sessão e escolha **Instalar BI Produção** no ícone de instalação da barra de endereço ou no menu do navegador (**Instalar esta página como aplicação**). A aplicação aparecerá no menu Iniciar e poderá ser afixada na barra de tarefas.
+O endereço HTTPS oficial verificado é **https://bidashnew-qxxrewgl.manus.space/dashboard**; use exatamente este endereço no PC e no iPhone. O site serve o Web App Manifest, os ícones e o service worker necessários à instalação. No Windows, abra-o no Chrome ou Edge, inicie sessão e escolha **Instalar BI Produção** no ícone de instalação da barra de endereço ou no menu do navegador (**Instalar esta página como aplicação**). A aplicação aparecerá no menu Iniciar e poderá ser afixada na barra de tarefas.
 
 No iPhone, abra o mesmo endereço no **Safari**, inicie sessão, toque em **Partilhar** e escolha **Adicionar ao ecrã principal**. Se a opção **Abrir como aplicação web** aparecer, ative-a e toque em **Adicionar**. Abra depois o ícone BI Produção no ecrã principal. A primeira autenticação poderá ter de ser feita dentro da aplicação instalada.
 
