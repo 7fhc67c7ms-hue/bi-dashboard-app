@@ -44,7 +44,7 @@ jobs:
         shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: pnpm exec electron-builder --win nsis portable --x64 --config.forceCodeSigning=false
+        run: pnpm exec electron-builder --win nsis portable --x64 --publish never --config.forceCodeSigning=false
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
