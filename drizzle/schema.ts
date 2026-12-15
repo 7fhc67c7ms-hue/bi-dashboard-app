@@ -84,7 +84,7 @@ export const productionRomaneios = mysqlTable("production_romaneios", {
 export const deceasedProductionRecords = mysqlTable("deceased_production_records", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull().references(() => users.id),
-  romaneioId: int("romaneioId").notNull().references(() => productionRomaneios.id),
+  romaneioId: int("romaneioId").references(() => productionRomaneios.id),
   productionDataId: int("productionDataId").references(() => productionData.id),
   nomeFalecido: varchar("nomeFalecido", { length: 255 }).notNull(),
   clienteProducao: varchar("clienteProducao", { length: 255 }),

@@ -92,6 +92,20 @@
       "when": 1793109000000,
       "tag": "0012_restore_uploaded_base",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1793109600000,
+      "tag": "0013_client_shipment_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1793110200000,
+      "tag": "0014_unshipped_deceased_records",
+      "breakpoints": true
     }
   ]
 }

@@ -268,7 +268,7 @@ export function analisarPrazosIndividuais(input: {
   const manifests = new Map(input.manifests.map(manifest => [manifest.id, manifest]));
   const normalizedSearch = normalizeText(filtros.busca ?? "");
   const rows = input.records.map(record => {
-    const manifest = manifests.get(record.romaneioId);
+    const manifest = record.romaneioId === null ? undefined : manifests.get(record.romaneioId);
     const sentAt = asDate(record.dataEnvio ?? manifest?.dataEnvio);
     const registeredAt = asDate(record.dataCadastro);
     const prazoDias = record.prazoDias || DEFAULT_DEADLINE_DAYS;

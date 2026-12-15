@@ -94,6 +94,12 @@ describe("análise estruturada de romaneios e prazos", () => {
     expect(result.registros[0]).toMatchObject({ numeroRomaneio: "R-102", diasTranscorridos: 14, diasRestantes: 16, situacao: "AGUARDANDO_ENVIO" });
   });
 
+  it("inclui registros ainda sem romaneio e calcula o prazo desde o próprio cadastro", () => {
+    const unshipped = { ...record(11, 4, "Pendente sem romaneio", "Funerária Alfa", "2026-02-01", null), romaneioId: null };
+    const result = analisarPrazosIndividuais({ records: [unshipped], manifests, now: new Date("2026-02-15T00:00:00.000Z") });
+    expect(result.registros[0]).toMatchObject({ nomeFalecido: "Pendente sem romaneio", cliente: "Funerária Alfa", numeroRomaneio: null, diasTranscorridos: 14, diasRestantes: 16, situacao: "AGUARDANDO_ENVIO" });
+  });
+
   it("separa enviados, atrasados, próximos do vencimento e divergências", () => {
     const rows = [
       record(20, 1, "Enviado", "Funerária Alfa", "2026-01-01", "2026-01-10"),

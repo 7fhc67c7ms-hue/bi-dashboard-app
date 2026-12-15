@@ -306,8 +306,7 @@ export async function insertProductionTrackingData(input: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const rowsWithManifest = input.rows.filter(row => row.romaneio);
-  if (!rowsWithManifest.length) return { romaneios: 0, falecidos: 0, divergencias: 0 };
+  if (!input.rows.length) return { romaneios: 0, falecidos: 0, divergencias: 0 };
 
   const productionRows = await db.select().from(productionData)
     .where(and(eq(productionData.userId, input.userId), eq(productionData.uploadId, input.uploadId)));
@@ -315,16 +314,16 @@ export async function insertProductionTrackingData(input: {
     const manifestIds = new Map<string, number>();
     let divergencias = 0;
     let falecidos = 0;
-    for (const row of rowsWithManifest) {
+    for (const row of input.rows) {
       const clienteDestinatario = row.clienteDestinatario || row.cliente;
-      const manifestKey = [row.romaneio, clienteDestinatario, row.ano ?? "", row.mes, row.dataEnvio ?? ""].join("|");
-      let romaneioId = manifestIds.get(manifestKey);
+      const manifestKey = row.romaneio ? [row.romaneio, clienteDestinatario, row.ano ?? "", row.mes, row.dataEnvio ?? ""].join("|") : null;
+      let romaneioId = manifestKey ? manifestIds.get(manifestKey) : undefined;
       const hasDivergence = Boolean(row.clienteDestinatario && row.clienteDestinatario.trim() !== row.cliente.trim());
-      if (!romaneioId) {
+      if (row.romaneio && manifestKey && !romaneioId) {
         const manifestResult = await tx.insert(productionRomaneios).values({
           userId: input.userId,
           uploadId: input.uploadId,
-          numero: row.romaneio!,
+          numero: row.romaneio,
           clienteDestinatario,
           periodoMes: row.mes,
           periodoAno: row.ano ?? null,
@@ -335,10 +334,10 @@ export async function insertProductionTrackingData(input: {
         romaneioId = Number((manifestResult as any)[0]?.insertId ?? 0);
         manifestIds.set(manifestKey, romaneioId);
       }
-      if (hasDivergence) divergencias++;
+      if (hasDivergence && row.romaneio) divergencias++;
       if (!row.nomeFalecido) continue;
       const matchingProduction = productionRows.find(production =>
-        production.romaneio === row.romaneio &&
+        (row.romaneio ? production.romaneio === row.romaneio : !production.romaneio) &&
         production.cliente === row.cliente &&
         production.tipoPlaca === row.tipoPlaca &&
         production.ano === (row.ano ?? production.ano) &&
@@ -350,7 +349,7 @@ export async function insertProductionTrackingData(input: {
       const dataLimite = dataCadastro ? new Date(dataCadastro.getTime() + prazoDias * 24 * 60 * 60 * 1000) : null;
       const record: InsertDeceasedProductionRecord = {
         userId: input.userId,
-        romaneioId,
+        romaneioId: romaneioId ?? null,
         productionDataId: hasDivergence ? null : matchingProduction?.id ?? null,
         nomeFalecido: row.nomeFalecido,
         clienteProducao: row.cliente,
